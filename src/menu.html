@@ -1,0 +1,54 @@
+  <div class="menuTop">
+    <div class="menuBrand"><div class="mark" id="logoMark"></div><div class="logo">FPS <span>Wannabe</span></div></div>
+    <div class="menuUtil">
+      <button class="btn small ghost" id="howBtn">How to play</button>
+      <button class="btn small ghost" id="profileBtn">Profile</button>
+      <button class="btn small ghost" id="settingsBtn">Settings</button>
+      <button class="btn small ghost" id="diagBtn">Diagnostics</button>
+    </div>
+  </div>
+  <div class="menuWrap">
+    <div class="card menuPanel">
+      <label class="f" for="nameInput">Your name</label>
+      <input type="text" id="nameInput" maxlength="16" placeholder="Player" autocomplete="off">
+      <div class="menuTabs" id="menuTabs" role="tablist">
+        <button type="button" role="tab" class="sel" data-tab="solo" aria-selected="true">Play solo</button>
+        <button type="button" role="tab" data-tab="friends" aria-selected="false">Play with friends</button>
+      </div>
+      <div id="tabSolo">
+        <label class="f">Rules</label>
+        <div class="modeCards">
+          <button class="modeCard sel" id="soloValCard"><span class="mt" data-ic="bolt">Agents</span><span class="md">Abilities and ultimates</span></button>
+          <button class="modeCard" id="soloCsCard"><span class="mt" data-ic="bomb">Classic</span><span class="md">Grenades, kits, bomb</span></button>
+          <button class="modeCard" id="soloSiegeCard"><span class="mt" data-ic="shield">Siege</span><span class="md">Fortify, breach, drones</span></button>
+        </div>
+        <label class="f">Map</label>
+        <div class="menuMaps" id="menuMaps"></div>
+        <select id="soloRules" class="hidden" aria-hidden="true" tabindex="-1">
+          <option value="val">Valorant Rules (agents)</option><option value="cs">CS Rules (utility)</option><option value="siege">Siege Rules (operators)</option></select>
+        <select id="soloAgent" class="hidden" aria-hidden="true" tabindex="-1"></select>
+        <select id="soloMap" class="hidden" aria-hidden="true" tabindex="-1">
+          <option value="dust">Dust Town</option><option value="harbor">Harbor</option><option value="warehouse">Warehouse</option>
+          <option value="trainyard">Train Yard</option><option value="temple">Sunken Temple</option></select>
+        <button class="btn primary menuPlay" id="soloBtn">Play now</button>
+      </div>
+      <div id="tabFriends" class="hidden">
+        <p class="menuHelp">Start a room, then send your friends the 6-letter code.</p>
+        <button class="btn primary menuPlay" id="createBtn">Create a room</button>
+        <div class="menuOr"><span>or join one</span></div>
+        <label class="f" for="joinCode">Room code</label>
+        <div class="row">
+          <input type="text" id="joinCode" maxlength="6" placeholder="ABC123" autocomplete="off" style="flex:1">
+          <button class="btn small" id="joinBtn" style="min-height:50px;padding:10px 24px">Join</button>
+        </div>
+      </div>
+      <div class="status" id="menuStatus"></div>
+    </div>
+    <div class="menuStage">
+      <div class="menuAgentInfo"><div class="man" id="menuAgentName"></div><div class="mar" id="menuAgentRole"></div><div class="mab" id="menuAgentBlurb"></div></div>
+      <div class="menuAgents" id="menuAgents"></div>
+    </div>
+  </div>
+  <div id="heroChips" class="hidden"></div><div id="menuProfile" class="hidden"></div>
+</div>
+
