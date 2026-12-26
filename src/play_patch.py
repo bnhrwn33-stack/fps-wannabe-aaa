@@ -1,0 +1,173 @@
+# speed + rooms (exec'd by build.py after ui.py)
+rep('var ckEnvTex=null;\nfunction ckEnv(){',rd('perf3d.js')+rd('net.js')+'var ckEnvTex=null;\nfunction ckEnv(){')
+rep('  if(mapGroup){ scene.remove(mapGroup); }\n  mapGroup=new THREE.Group();','  if(mapGroup){ scene.remove(mapGroup); ckDropMap(); }\n  mapGroup=new THREE.Group();')
+rep('  scene.add(mapGroup);\n','  ckFinishMap(); scene.add(mapGroup);\n')
+rep('  scene.add(sunLight); scene.add(sunLight.target);\n','  scene.add(sunLight); scene.add(sunLight.target);\n  ckLamp=new THREE.PointLight(0xffb84d,0,8); scene.add(ckLamp);\n')
+rep('  var light=new THREE.PointLight(0xffb84d,1.7*s,8);\n  light.position.copy(pos); scene.add(light);\n','  ckFlash(0xffb84d,1.7*s,8,pos);\n')
+rep('  effects.push({obj:light,until:now+52,kind:"light",born:now,life:52});\n','')
+rep('  var light=new THREE.PointLight(0xff9a3a,3.2*s,17*s);\n  light.position.copy(pos); scene.add(light);\n  effects.push({obj:light,until:now+330,kind:"light",born:now,life:330});\n','  ckFlash(0xff9a3a,3.2*s,17*s,pos);\n')
+rep('if(effectiveQuality()==="high"){\n          var fl2=','if(false){\n          var fl2=')
+rep('  if(!geoCache[key]) geoCache[key]=new THREE.BoxGeometry(w,h,d);','  if(!geoCache[key]){ geoCache[key]=new THREE.BoxGeometry(w,h,d); geoCache[key].ckShared=true; }')
+rep('if(o.geometry)o.geometry.dispose();\n        if(o.material&&o.material.map!==softTex)o.material.dispose();','if(o.geometry&&!o.geometry.ckShared)o.geometry.dispose();\n        if(o.material&&o.material.map!==softTex&&!o.material.isMeshStandardMaterial)o.material.dispose();')
+rep('  safeSystem("render",function(){ renderer.render(scene,camera); });','  ckPerf(now);\n  safeSystem("render",function(){ renderer.render(scene,camera); });')
+rep('  var dt=clamp((now-lastFrame)/1000,0,0.05);\n  lastFrame=now;','  var dt=clamp((now-lastFrame)/1000,0,0.05); ckSimDt=clamp((now-lastFrame)/1000,0,0.4);\n  lastFrame=now;')
+rep('var lastFrame=performance.now(), ','var ckSimDt=0,ckHudAt=0,lastFrame=performance.now(), ')
+cut('    hostAcc+=dt;\n    var step=1/60, guard=0;','    if(myP&&G.pred){\n      G.pred.id=G.myId;','    ckHostRun(ckSimDt);\n')
+rep('''      simulateMove(G.pred,input,dt,MAPS[G.mapId],def.speed||1,
+        frozen||(G.snap&&G.snap.phase==="paused")||!!me.channel);''','''      for(var sn=Math.max(1,Math.ceil(ckSimDt/0.034)),si=0;si<sn;si++)simulateMove(G.pred,input,ckSimDt/sn,MAPS[G.mapId],def.speed||1,
+        frozen||(G.snap&&G.snap.phase==="paused")||!!me.channel);''')
+rep('    inputAcc+=dt;\n','    inputAcc+=ckSimDt;\n')
+rep('safeSystem("hud",function(){ updateHUD(); });','if(now-ckHudAt>48){ ckHudAt=now; safeSystem("hud",function(){ updateHUD(); }); }')
+cut('  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,q==="high"?1.35:1));\n','  renderer.shadowMap.enabled=q==="high";','  ckRes=1; ckBest.at=0; renderer.setPixelRatio(ckBaseRatio());\n')
+# materials that are compiled again only when really needed
+rep('  scene.traverse(function(o){ if(o.material) o.material.needsUpdate=true; });\n','  scene.traverse(function(o){ (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){ if(m)m.needsUpdate=true; }); });\n')
+# --- rooms
+cut('  var opts={debug:0,config:{iceServers:[','  return id?new Peer(id,opts):new Peer(opts);','  var opts={debug:0,config:{iceServers:CK_ICE}};\n')
+cut('  peer.on("connection",function(conn){\n    NET.pending.push(conn);','  peer.on("error",function(err){\n    NET.lastError=String(err&&err.type||err);\n    if(err&&err.type==="unavailable-id"','  peer.on("connection",hostAttach);\n')
+rep('  // PeerJS broker\n  NET.broker="connecting…";','  if(NET.relay)NET.relay.close(); ckRelayHost(G.code); ckKeepAlive(); NET.tabGuests=false;\n  // PeerJS broker\n  NET.broker="connecting…";')
+rep('if(NET.brokerOpened&&(NET.reconnects=(NET.reconnects||0)+1)<=4)\n      setTimeout(function(){ try{peer.reconnect()}catch(e){} },2500*NET.reconnects);','if(NET.brokerOpened&&NET.peer===peer){ NET.reconnects=(NET.reconnects||0)+1;\n      setTimeout(function(){ if(NET.peer===peer&&!peer.destroyed)try{peer.reconnect()}catch(e){} },Math.min(20000,2000*NET.reconnects)); }')
+cut('function guestConnectPeer(code,name){\n  var peer=makePeer(null);','function guestOnHostMessage(msg){','')
+rep('      hostOnGuestMessage(d.from,d.msg,"tabs");','      NET.tabGuests=true; hostOnGuestMessage(d.from,d.msg,"tabs");')
+rep('  if(NET.peer){ try{NET.peer.destroy()}catch(e){} NET.peer=null; }\n','  if(NET.peer){ try{NET.peer.destroy()}catch(e){} NET.peer=null; }\n  if(NET.relay){ NET.relay.close(); NET.relay=null; } NET.relayUp=false; NET.ckTry=null; NET.base=null; ckSent={};\n')
+rep('if(P&&!P.isHost&&nowMs-P.lastSeen>8000) hostRemovePlayer(id,"timed out");','if(P&&!P.isHost){ if(nowMs-(H.ckSeenAt||0)>1500)P.lastSeen=Math.max(P.lastSeen,nowMs-5000); if(nowMs-P.lastSeen>25000)hostRemovePlayer(id,"timed out"); }')
+rep('''hostRemovePlayer(id,"timed out"); }
+    });
+''','''hostRemovePlayer(id,"timed out"); }
+    });
+    H.ckSeenAt=nowMs;
+''')
+# --- renderer start, loading, prepared materials
+rep('var ckEnvTex=null;\nfunction ckEnv(){',rd('arsenal3d.js')+rd('play.js')+'var ckEnvTex=null;\nfunction ckEnv(){')
+rep('  renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:"high-performance"});','  ckProbe(); renderer = new THREE.WebGLRenderer({antialias:!ckFast(), powerPreference:"high-performance"}); renderer.debug.checkShaderErrors=false;')
+rep('  ckPerf(now);\n  safeSystem("render",function(){ renderer.render(scene,camera); });','  safeSystem("render",function(){ ckRender(now); });')
+rep('showScreen("menu");\nrequestAnimationFrame(frame);','showScreen("menu"); ckOpenInvite(); ckPrepare();\nrequestAnimationFrame(frame);')
+rep('  updateCaptureOverlay();\n}\nfunction exitGameToLobby(){','  updateCaptureOverlay(); sendAction({t:"skin",id:settings.finish}); ckLoading(true,"Loading "+MAPS[mapId].name+"…"); ckPrepare(function(){ ckLoading(false); });\n}\nfunction exitGameToLobby(){')
+rep('<!-- MENU -->','<div id="ckLoad" class="hidden"><i></i><b>Loading…</b></div>\n<!-- MENU -->')
+# --- practice targets
+rep('  grp.add(board);\n  grp.userData.board=board;\n  return grp;','  grp.add(board);\n  grp.userData.board=board; ckMergeMoving(grp,[board,lamp]);\n  return grp;')
+rep('''      move:(i%3===1),amp:2.6,speed:0.7+ (i%4)*0.22,phase:i*1.3};
+  });''','''      move:(i%3===1),amp:2.6,speed:0.7+ (i%4)*0.22,phase:i*1.3};
+  });
+  ckGroundTargets(H.targets,map);''')
+rep('tg.move=true;tg.amp=5;tg.speed=1.6;','tg.move=true;tg.amp=5;tg.speed=1.6;ckTargetPath(tg,hostMap());')
+rep('tg.move=true;tg.amp=3.4;tg.speed=1.15;','tg.move=true;tg.amp=3.4;tg.speed=1.15;ckTargetPath(tg,hostMap());')
+# --- trees
+cut('    addCyl(0.14*s,0.24*s,2.6*s,mat(0x6b4a2e,0.95),x,1.3*s,z,8,0,palm?0.16:0);','  for(var tri=0;tri<16;tri++){','    mapGroup.add(ckTree(x,z,s,palm,rnd,Math.abs(x)>half+4||Math.abs(z)>half+4));\n  }\n')
+cut('        var bush=new THREE.Mesh(new THREE.SphereGeometry(0.55+rnd()*0.3,9,7),mat(0x4d7a3e,1));','      }else if(map.id==="dust"){','        mapGroup.add(ckBush(acx,b.y+b.h+0.95,acz,1.5,rnd));\n')
+# --- weapons
+NEW='''  revolver:{name:"Judge .357", slot:"secondary", price:600, valPrice:600, dmg:62, hs:2.7, rate:0.42, auto:false, mag:6, reserve:30, reload:2.3, spread:0.4, kick:1.9, speed:1.0, pellets:1, falloff:0.86, cat:"Pistols", pen:0.7, desc:"Six heavy shots. Swing-out cylinder."},
+  wasp:    {name:"Wasp PDW", slot:"primary", price:2350, valPrice:2100, dmg:19, hs:2.6, rate:0.062, auto:true, mag:50, reserve:100, reload:2.4, spread:1.05, kick:0.4, speed:1.02, pellets:1, falloff:0.75, cat:"SMGs", pen:0.6, desc:"50 rounds on top, very fast."},
+  dbarrel: {name:"Twin-12 Double Barrel", slot:"primary", price:1300, valPrice:1250, dmg:13, hs:1.7, rate:0.24, auto:false, mag:2, reserve:24, reload:2.2, spread:4.1, kick:2.8, speed:0.99, pellets:11, falloff:0.5, cat:"Shotguns", pen:0.45, desc:"Two huge shots, then break it open."},
+  titan:   {name:"Titan-H Battle Rifle", slot:"primary", price:3100, valPrice:3000, dmg:46, hs:3.0, rate:0.135, auto:true, mag:20, reserve:80, reload:2.5, spread:0.6, kick:1.35, speed:0.93, pellets:1, falloff:0.92, cat:"Rifles", pen:0.85, desc:"Slow, heavy, hits very hard."},
+  crossbow:{name:"Nightfall Crossbow", slot:"primary", price:2000, valPrice:1900, dmg:96, hs:2.4, rate:0.3, auto:false, mag:1, reserve:18, reload:1.7, spread:0.12, kick:0.9, speed:0.98, pellets:1, falloff:0.97, cat:"Snipers", silenced:true, pen:0.6, desc:"Silent bolt. Lead your target."},
+  cyclone: {name:"Cyclone Minigun", slot:"primary", price:5200, valPrice:4600, dmg:18, hs:2.0, rate:0.05, auto:true, mag:150, reserve:150, reload:5.2, spread:1.7, kick:0.35, speed:0.76, pellets:1, falloff:0.8, cat:"LMGs", pen:0.7, desc:"Six spinning barrels. Slow to carry."},
+  fists:   {name:"Fists", slot:"knife", price:0, dmg:34, hs:1.5, rate:0.38, auto:false, mag:0, reserve:0, reload:0, spread:0, kick:0.2, speed:1.1, pellets:1, falloff:1, range:2.0, desc:"Press 3 again to switch between knife and fists."},
+'''
+rep('  zeus:    {name:"Zeus Arc"',NEW+'  zeus:    {name:"Zeus Arc"')
+rep('Object.keys(WEAPONS).forEach(function(id){\n  WEAPONS[id].vel=','Object.assign(MUZZLE_VELOCITY,{fists:0,revolver:440,wasp:640,dbarrel:410,titan:800,crossbow:120,cyclone:830});\nObject.assign(EFFECTIVE_RANGE,{fists:2.0,revolver:95,wasp:80,dbarrel:34,titan:160,crossbow:110,cyclone:130});\nObject.keys(WEAPONS).forEach(function(id){\n  WEAPONS[id].vel=')
+rep('var WEAPON_ORDER=["zeus","hush",','var WEAPON_ORDER=["zeus","revolver","wasp","dbarrel","titan","crossbow","cyclone","hush",')
+rep('var WPN_SIL={\n','var WPN_SIL={\n  fists:{t:"fists"},revolver:{t:"pistol",len:84,big:1},wasp:{t:"smg",len:78,dot:1},dbarrel:{t:"shotgun",len:112},titan:{t:"rifle",len:112,scope:1},crossbow:{t:"crossbow"},cyclone:{t:"minigun"},\n')
+rep('  }else if(s.t==="zeus"){\n    g=','''  }else if(s.t==="fists"){
+    g=r(40,12,46,28,D,9)+r(46,8,9,14,D,4)+r(57,7,9,14,D,4)+r(68,8,9,14,D,4)+r(30,22,24,11,D,5)+r(86,17,26,18,A,3);
+  }else if(s.t==="crossbow"){
+    g=r(12,22,92,6)+pg("12,20 34,20 34,30 16,38 10,34")+pg("100,25 88,4 94,3 110,25 94,47 88,46")+r(52,28,7,14)+r(44,13,30,6)+r(60,19,58,2.4,A);
+  }else if(s.t==="minigun"){
+    g=r(20,14,38,24,D,5)+r(58,16,66,4)+r(58,24,66,4)+r(58,32,66,4)+r(74,13,5,26,A)+r(104,13,5,26,A)+r(26,5,26,5)+r(28,38,16,12);
+  }else if(s.t==="zeus"){
+    g=''')
+rep('var VM_PARAMS={\n','var CK_NEW={revolver:1,dbarrel:1,pdw:1,crossbow:1,minigun:1};\nvar VM_PARAMS={\n  fists:{t:"fists"},revolver:{t:"revolver",len:0.3},wasp:{t:"pdw",len:0.52},dbarrel:{t:"dbarrel",len:0.7},titan:{t:"rifle",len:0.76,mag:"straight",scope:1,heavy:1},crossbow:{t:"crossbow",len:0.6},cyclone:{t:"minigun",len:0.72},\n')
+rep('var muzzle=new THREE.Object3D(); g.add(muzzle); parts.muzzle=muzzle;\n','''var muzzle=new THREE.Object3D(); g.add(muzzle); parts.muzzle=muzzle;
+  var sk=ckSkinMats(opts.skin,{gunmetal:gunmetal,blued:blued,polymer:polymer,steel:steel,wood:wood}),blade0=CK_SKIN[opts.skin]?sk.gunmetal:steel; gunmetal=sk.gunmetal;blued=sk.blued;polymer=sk.polymer;steel=sk.steel;wood=sk.wood;
+''')
+rep('[-0.13,0.048]],0.0055,0.0022),steel)','[-0.13,0.048]],0.0055,0.0022),blade0)')
+rep('  if(p.t==="zeus"){\n    var zp','  if(p.t==="fists"){ if(opts.hands)ckFists(g,parts,buildHand(0x2c3a4a,finish,"r","fist")); g.userData.parts=parts; return g; }\n  if(p.t==="zeus"){\n    var zp')
+rep('  if(p.t==="pistol"){\n    ckPistol(','''  if(CK_NEW[p.t]){
+    ckNewGun(id,p,g,parts,{gunmetal:gunmetal,blued:blued,polymer:polymer,rubber:polymer2,wood:wood,steel:steel,brass:brass,accent:accentM,lens:lensM,bore:vmMat(0x050607,0.9,0.1)},B,CY,muzzle);
+    if(opts.hands){
+      if(p.t==="revolver"){ parts.gripHand=buildHand(0x2c3a4a,finish,"r","pistol"); parts.supportHand=buildHand(0x24344a,finish,"l","pistol"); }
+      else { parts.gripHand=buildHand(0x2c3a4a,finish); parts.gripHand.position.set(0,0.02,p.t==="minigun"?0.01:-0.02); parts.supportHand=buildHand(0x24344a,finish,"l"); parts.supportZ=p.t==="pdw"?-0.2:p.t==="dbarrel"?-0.36:p.t==="crossbow"?-0.3:-0.2; parts.supportHand.position.set(0,p.t==="minigun"?-0.045:0,parts.supportZ); }
+      g.add(parts.gripHand); g.add(parts.supportHand);
+    }
+    g.userData.parts=parts; return g;
+  }
+  if(p.t==="pistol"){
+    ckPistol(''')
+rep('return ckBake(id+"_"+f+"_"+ck_hq(),','return ckBake(id+"_"+f+"_"+(opts.skin||"")+ck_hq(),')
+rep('buildWeaponModel(weaponId,{hands:true,finish:finish.color})','buildWeaponModel(weaponId,{hands:true,finish:finish.color,skin:finish.id})')
+rep('  viewmodel.add(model);\n  vmParts=model.userData.parts||{};','  viewmodel.add(model);\n  vmParts=model.userData.parts||{}; var vq=vmParts; if(ckVmOld)ckVmOld.forEach(function(q){(q.userData.ckBaked||[]).forEach(function(b){b.dispose();});});\n  ckVmOld=[vq.slide,vq.mag,vq.bolt,vq.pump,vq.cyl,vq.hammer,vq.breakBar,vq.spin,vq.arrow].filter(Boolean); if(!vq.fists)ckMergeMoving(model,ckVmOld.concat([vq.carrier,vq.charge,vq.blade,vq.arc,vq.muzzle,vq.gripHand,vq.supportHand],vq.limbs||[],vq.strings||[])); ckVmOld.push(model); ckShot=9;')
+rep('function buildViewmodel(weaponId){','var ckVmOld=null;\nfunction buildViewmodel(weaponId){')
+rep('  if(weaponId==="knife"){ vmBase=','  if(weaponId==="fists"){ vmBase={x:0,y:-0.21,z:-0.42}; vmAdsY=-0.21; }\n  else if(weaponId==="knife"){ vmBase=')
+rep('  else if(p&&p.t==="pistol"){ vmBase=','  else if(p&&p.t==="minigun"){ vmBase={x:0.2,y:-0.27,z:-0.46}; vmAdsY=vmParts.adsY; }\n  else if(p&&(p.t==="pistol"||p.t==="revolver")){ vmBase=')
+rep('buildWeaponModel(weaponId,{finish:finish?finish.color:0x8a8d90,world:true})','buildWeaponModel(weaponId,{finish:finish?finish.color:0x8a8d90,world:true,skin:settings.finish})')
+rep('else if(w==="cannon")','else if(w==="fists"){ playNoise(0.1,1500,0.2*vol,"bandpass",o); }\n    else if(w==="dbarrel"){ playNoise(0.4,620,1*vol,null,o); playTone(62,0.34,0.7*vol,"triangle",34,o); }\n    else if(w==="crossbow"){ playNoise(0.06,2600,0.3*vol,"bandpass",o); playTone(210,0.09,0.35*vol,"triangle",90,o); }\n    else if(w==="cyclone"||w==="wasp"){ playNoise(0.07,1700,0.42*vol,null,o); }\n    else if(w==="titan"){ playNoise(0.2,1100,0.85*vol,null,o); playTone(88,0.17,0.5*vol,"triangle",42,o); }\n    else if(w==="cannon"||w==="revolver")')
+# --- melee everywhere
+s=re.sub(r'\b(w\.id|weaponId|me\.weapon|me2\.weapon|ev\.weapon|vmWeaponId)==="knife"',r'ckMelee(\1)',s); s=re.sub(r'\b(w\.id|weaponId|me\.weapon|me2\.weapon|ev\.weapon|vmWeaponId)!=="knife"',r'!ckMelee(\1)',s)
+rep('else if(ckMelee(weaponId)){ vmBase=','else if(weaponId==="knife"){ vmBase='); rep('  if(ckMelee(vmWeaponId)){\n    var md=','  if(vmWeaponId==="knife"){\n    var md=')
+rep('    if(ckMelee(weaponId)){\n      var toVictim','    if(weaponId==="knife"){\n      var toVictim')
+s=s.replace('function ckSwingLen(){ return vmWeaponId==="fists"','function ckSwingLen(){ return vmWeaponId==="fists"')
+rep('      var khit=resolveBulletSegment(P,w.id,def,eye,dir,def.range,1,[],eye);\n      anyHit=khit;','      var khit=resolveBulletSegment(P,w.id,def,eye,ckMeleeDir(P,eye,dirFromYawPitch(P.input.yaw,P.input.pitch),def.range),def.range,1,[],eye);\n      anyHit=!!(khit&&(khit.hit||khit.consumed));')
+rep('  if(ckMelee(w.id)&&!anyHit) emit({kind:"shot",shooter:P.id,weapon:"knife",from:eye,to:eye,hit:false});','  if(ckMelee(w.id)) emit({kind:"melee",shooter:P.id,weapon:w.id,x:eye.x,y:eye.y,z:eye.z,hit:anyHit});')
+rep('function hostFire(P){','''/* a swing reaches whoever stands in front, not only the exact centre dot */
+function ckMeleeDir(P,eye,d,range){
+  var best=d,bd=range; function test(x,y0,y1,z){ var dx=x-eye.x,dz=z-eye.z,h=Math.hypot(dx,dz)||0.01,ty=clamp(eye.y+d.y/Math.max(0.2,Math.hypot(d.x,d.z))*h,y0,y1),dy=ty-eye.y,L=Math.hypot(h,dy); if(L-0.35>bd)return; if((dx*d.x+dy*d.y+dz*d.z)/L<(h<0.9?0.6:0.86))return; bd=L-0.35; best={x:dx/L,y:dy/L,z:dz/L}; }
+  H.order.forEach(function(id){ var q=H.players[id]; if(q&&q!==P&&q.alive&&(q.team!==P.team||H.mode==="ffa"||H.mode==="arms"))test(q.x,q.y+0.35,q.y+(q.crouch?1.1:1.6),q.z); });
+  (H.targets||[]).forEach(function(t){ if(t.up&&H.mode==="solo")test(t.x,t.y+0.3,t.y+1.65,t.z); }); return best;
+}
+function hostFire(P){''')
+rep('  if(P.cur===slot) return;\n','  if(P.cur===slot){ if(slot==="knife"&&H.mode!=="arms"){ P.ckM=P.weapons.knife.id==="fists"?"knife":"fists"; P.weapons.knife={id:P.ckM,ammo:0,reserve:0}; P.equipAt=H.time; emit({kind:"equip",to:P.id,weapon:P.ckM}); } return; }\n')
+rep('    P.weapons={primary:null,secondary:{id:"pistol",ammo:12,reserve:48},knife:{id:"knife",','    P.weapons={primary:null,secondary:{id:"pistol",ammo:12,reserve:48},knife:{id:P.ckM||"knife",')
+rep('    cur:P.cur,weapon:w?w.id:"knife",','    cur:P.cur,melee:P.weapons.knife?P.weapons.knife.id:"knife",skin:P.skin||"",weapon:w?w.id:"knife",')
+rep('    case "reload": if(P.alive) startReload(P); break;','    case "skin": P.skin=String(msg.id||"").slice(0,12); break;\n    case "reload": if(P.alive) startReload(P); break;')
+rep('    case "input": case "buy": case "switch":','    case "skin": case "input": case "buy": case "switch":')
+rep('["3","knife","knife"]','["3",me.melee||"knife","knife"]')
+rep('    case "shot": {\n      var mine=','    case "melee": ckOnMelee(ev); break;\n    case "shot": {\n      var mine=')
+rep('  G.lastShotLocal=now;\n','  G.lastShotLocal=now;\n  if(ckMelee(me.weapon)){ ckStartSwing(); SFX.shot(me.weapon,1); return; }\n')
+rep('vmFlashT=1; vmPumpT=1;','vmFlashT=1; vmPumpT=1; ckMyShot();',2)
+rep('      if(d2){ vmKick=','      if(d2&&G.role!=="guest"){ vmKick=')
+rep('    if(vmParts.slide)vmParts.slide.position.z=vmParts.slideZ+vmKick*0.045;\n','')
+rep('      vmParts.blade.rotation.y=inspectCurve*2.4;\n','      vmParts.blade.rotation.y=inspectCurve*2.4;\n    ckAnimate(dt,now);\n')
+rep('    var adsT=G.ads?1:0;','    var adsT=G.ads&&!ckMelee(vmWeaponId)?1:0;')
+rep('(G.ads?62:78+speedFov)','(G.ads&&!ckMelee(vmWeaponId)?62:78+speedFov)')
+# --- cameras
+rep('    camera.rotation.z=lerp(camera.rotation.z,leanTarget,1-Math.exp(-10*dt));\n','    camera.rotation.z=lerp(camera.rotation.z,leanTarget,1-Math.exp(-10*dt));\n    ckTP=ckCamera(dt);\n')
+rep('var ckSimDt=0,','var ckTP=false,ckSimDt=0,')
+rep('viewmodel.visible=!!(me2&&me2.alive&&!spectating&&!scoped);','viewmodel.visible=!!(me2&&me2.alive&&!spectating&&!scoped&&!(ckTP&&ckThird()));')
+rep('    if(p.id===G.myId) return;\n    seen[p.id]=1;','    if(p.id===G.myId){ p=ckSelf(p); if(!p)return; }\n    seen[p.id]=1;')
+rep('    var k=1-Math.exp(-14*dt);\n    r.x=','    var k=p.ckMe?1:1-Math.exp(-14*dt);\n    r.x=')
+rep('    if(r.weapon!==p.weapon){ r.weapon=p.weapon; if(s.setWeapon)s.setWeapon(p.weapon); }','    if(r.weapon!==p.weapon+p.skin){ r.weapon=p.weapon+p.skin; if(s.setWeapon)s.setWeapon(p.weapon,p.skin); }')
+rep('      s.aimArms();\n      /* real kneel','      s.aimArms(); ckSwingPose(s,p,dt);\n      /* real kneel')
+rep('    r.plate.visible=show;','    r.plate.visible=show&&!p.ckMe; if(p.ckMe&&s.ring)s.ring.visible=false;')
+rep('if(p.alive&&p.speed>3.4&&G.pred){','if(p.alive&&p.speed>3.4&&G.pred&&!p.ckMe){')
+rep('var DEFAULT_BINDS={','var DEFAULT_BINDS={camera:"KeyP",'); rep('var BIND_LABELS={','var BIND_LABELS={camera:"Change camera",')
+rep('  else if(e.code===B.drop) sendAction({t:"drop"});','  else if(e.code===B.camera) ckNextView();\n  else if(e.code===B.drop) sendAction({t:"drop"});')
+# --- skins screen + interface
+cut('var FINISHES=[','var SPRAYS=[','''var FINISHES=[{id:"standard",name:"Standard",xp:0,color:0xff4655},{id:"cobalt",name:"Cobalt",xp:0,color:0x2ea6ff},{id:"solar",name:"Solar Gold",xp:0,color:0xffc94d},
+  {id:"void",name:"Void Violet",xp:0,color:0x9b5cff},{id:"crimson",name:"Crimson",xp:0,color:0xffb0a0},{id:"prism",name:"Prism",xp:0,color:0x3ddc84},{id:"forest",name:"Forest Camo",xp:0,color:0x9aa35a},
+  {id:"desert",name:"Desert Tiger",xp:0,color:0xe0a050},{id:"arctic",name:"Arctic",xp:0,color:0x7cc7ff},{id:"carbon",name:"Carbon",xp:0,color:0xff4655},{id:"hex",name:"Neon Hex",xp:0,color:0x16e0c8}];
+''')
+rep('$("tabFriends").classList.toggle("hidden",t!=="friends");','$("tabFriends").classList.toggle("hidden",t!=="friends"); $("tabSkins").classList.toggle("hidden",t!=="skins"); ckSkinsTab(t==="skins");')
+rep('m.setWeapon(MENU_GUN[id]||"rifleM"); }','} m.setWeapon(MENU_GUN[id]||"rifleM",settings.finish);')
+rep('if(!G.buyOpen||!buyPreview.renderer||!buyPreview.model)return;\n  var wrap=$("buyPreviewCanvas");','if(!(G.buyOpen||ckSkinsOpen&&G.screen==="menu")||!buyPreview.renderer||!buyPreview.model)return;\n  var wrap=$(G.buyOpen?"buyPreviewCanvas":"skinCanvas"); if(buyPreview.renderer.domElement.parentNode!==wrap)wrap.appendChild(buyPreview.renderer.domElement);')
+rep('      settings.finish=this.value; saveSettings();\n','      ckSetSkin(this.value);\n')
+rep('      if(key==="finish"&&G.mySnap) buildViewmodel(G.mySnap.weapon);','      if(key==="finish") ckSetSkin(settings.finish);')
+rep('"<br><span style=\'color:var(--dim)\'>B buy · R reload · Tab stats</span>"','""')
+rep('<div id="soloStats"','<div id="keyHelp"><div><b>B</b>Weapons</div><div><b>P</b>Camera view</div><div><b>3</b>Knife, again for fists</div><div><b>4</b>Grenades</div><div><b>Tab</b>Score</div></div>\n  <div id="soloStats"')
+rep('  $("soloStats").classList.toggle("hidden",mode!=="solo");','  $("soloStats").classList.toggle("hidden",mode!=="solo"); $("keyHelp").classList.toggle("hidden",mode!=="solo");')
+rep('<button class="btn small" id="copyCodeBtn">','<button class="btn primary small hidden" id="inviteBtn">Copy invite link</button>\n      <button class="btn small" id="copyCodeBtn">')
+rep('  $("lobbyCode").textContent=G.code||"------";\n  renderLobby();','  $("lobbyCode").textContent=G.code||"------"; ckSetInvite();\n  renderLobby();')
+rep('"Broker: "+NET.broker+" · same-device tabs also work with this code"','(NET.brokerOpened||NET.relayUp?"Room is open. Friends can join from any computer.":"Opening the room…")')
+rep('"Connected via "+(G.transport==="tabs"?"same-device tabs":"PeerJS broker")','"Connected"+(G.transport==="tabs"?" (same computer)":NET.link==="relay"?" through a relay server":" directly to the host")',2)
+rep('$("pingBox").textContent=','$("pingBox").textContent=(G.fps&&G.screen==="game"?G.fps+" FPS · ":"")+(',1)
+rep('G.role==="host"?("hosting · "+snap.players.length+" players"):"solo";','G.role==="host"?("hosting · "+snap.players.length+" players"):"solo");')
+rep('  wireMenu();\n','  wireMenu(); "timer phaseLbl hpNum weaponName ammoNum pingBox buyTimer scoreBlue scoreOrange".split(" ").forEach(function(i){ ckQuiet($(i)); });\n')
+# the original rebuilt every door/panel (with new textures) in every single frame: its saved signature never matched
+rep('      panelMeshes[b.id]=panelMesh(b);scene.add(panelMeshes[b.id]);','      var pn=panelMeshes[b.id]=panelMesh(b); pn.userData.sig=sig; ckMergeMoving(pn,[pn.userData.leaf,pn.userData.sash]); scene.add(pn);')
+# the original sent its network ping under the same name as the map marker, so it was never answered
+rep('    case "ping": netSendToGuest(gid,{t:"pong",ts:msg.ts}); break;','    case "rtt": netSendToGuest(gid,{t:"pong",ts:msg.ts}); break;')
+rep('netSendToHost({t:"ping",ts:performance.now()});','netSendToHost({t:"rtt",ts:performance.now()});')
+# weapon preview: every weapon centred and filling the box
+rep('    buyPreview.model.scale.setScalar(previewScale);\n','    var pm=buyPreview.model; pm.rotation.y=0; pm.updateMatrixWorld(true); var pb=new THREE.Box3().setFromObject(pm),pc=pb.getCenter(new THREE.Vector3()),ps=pb.getSize(new THREE.Vector3()); pm.position.copy(pc).multiplyScalar(-1); buyPreview.model=new THREE.Group(); buyPreview.model.add(pm); buyPreview.model.scale.setScalar(1.12/Math.max(ps.x,ps.y,ps.z)); buyPreview.model.rotation.y=-0.65;\n')
+# --- free graphics memory
+rep('  scene = new THREE.Scene();','  scene = new THREE.Scene(); var rm=scene.remove; scene.remove=function(){ for(var i=0;i<arguments.length;i++)ckTrash(arguments[i]); return rm.apply(scene,arguments); };')
+rep('ckLoading(true,"Loading "','ckSweep(true); ckLoading(true,"Loading "')
+rep('var ckVmOld=null;\nfunction buildViewmodel(weaponId){','var ckVmOld=null;\nfunction buildViewmodel(weaponId){\n  if(viewmodel)viewmodel.children.forEach(ckTrash);')

@@ -136,6 +136,15 @@ function buildSoldier(team,agentId){
   var gripBase=wR.clone().sub(G0),supBase=wL.clone().sub(G0),grip=gripBase.clone(),support=supBase.clone();
   var pR=poleOf(sR,eR,wR),pL=poleOf(sL,eL,wL),aR=sR.distanceTo(eR),bR=eR.distanceTo(wR),aL=sL.distanceTo(eL),bL=eL.distanceTo(wL);
   function aimArms(){ solve(armL,foreL,grip,pR,aR,bR); solve(armR,foreR,support,pL,aL,bL); }
+  /* guard and punch: targets in body space; rest==null keeps the arms where the weapon put them */
+  var gT=new THREE.Vector3(),gQ=new THREE.Quaternion(),gP=new THREE.Vector3();
+  function guard(rest,a,b){
+    gQ.copy(gun.quaternion); gP.copy(gun.position); gun.quaternion.identity(); gun.position.set(0,0,0);
+    var y=sR.y,rx=sR.x*0.62,lx=sL.x*0.62;
+    if(rest!=null||a>0){ if(rest!=null)gT.set(rx,y+0.03,0.24); else gT.copy(grip).applyQuaternion(gQ).add(gP); gT.lerp(po.set(sR.x*0.1,y+0.1,0.6),a); solve(armL,foreL,gT.clone(),pR,aR,bR); }
+    if(rest!=null){ gT.set(lx,y+0.05,0.32).lerp(po.set(sL.x*0.1,y+0.1,0.6),b); solve(armR,foreR,gT.clone(),pL,aL,bL); }
+    gun.quaternion.copy(gQ); gun.position.copy(gP);
+  }
   aimArms(); g.updateMatrixWorld(true);
   var bones=[body,headG,armL,foreL,armR,foreR,legL,shinL,legR,shinR];
   if(!ckInv)ckInv=bones.map(function(b){return b.matrixWorld.clone().invert();});
@@ -150,16 +159,16 @@ function buildSoldier(team,agentId){
   /* cheaper body beyond ~12 m (or always, on Low quality) */
   function lod(d){ var f=!ck_hq()||(d*camera.fov/78)>(far?10:12); if(f===far)return; far=f; hi.forEach(function(m){m.visible=!f;}); lo.forEach(function(m){m.visible=f;}); }
   var curGunId=null;
-  function setWeapon(w){
-    if(w===curGunId) return;
-    curGunId=w;
+  function setWeapon(w,skin){
+    if(w+skin===curGunId) return;
+    curGunId=w+skin;
     while(gun.children.length) gun.remove(gun.children[0]);
     if(!w||w.indexOf("grenade:")===0) w="pistol";
-    var model=buildWeaponModel(w,{finish:ctx.agentCol,world:true}),p=VM_PARAMS[w]||VM_PARAMS.rifleM;
+    var model=buildWeaponModel(w,{finish:ctx.agentCol,world:true,skin:skin}),p=VM_PARAMS[w]||VM_PARAMS.rifleM;
     model.rotation.y=Math.PI; model.scale.setScalar(0.92);
     model.traverse(function(o){ if(o.isMesh)o.castShadow=ck_hq(); });
     gun.add(model); gun.position.copy(G0); grip.copy(gripBase); support.copy(supBase);
-    if(p.len&&p.t!=="pistol"){ var L=p.len*0.92; grip.z+=0.12*(L-0.644); support.z+=clamp((L-0.644)*0.4,-0.1,0.02); }
+    if(p.len&&p.t!=="pistol"&&p.t!=="revolver"){ var L=p.len*0.92; grip.z+=0.12*(L-0.644); support.z+=clamp((L-0.644)*0.4,-0.1,0.02); }
     else { gun.position.set(G0.x+0.05,G0.y+0.045,G0.z+0.2); grip.z-=0.075; support.set(supBase.x*0.55,supBase.y-0.05,-0.03); }
     aimArms();
   }
@@ -171,17 +180,15 @@ function buildSoldier(team,agentId){
   ring.rotation.x=-Math.PI/2; ring.position.y=0.04; ring.visible=false;
   g.add(ring);
   return {group:g,body:body,legL:legL,legR:legR,shinL:shinL,shinR:shinR,armL:armL,armR:armR,foreL:foreL,foreR:foreR,
-    head:head,headG:headG,torso:torso,gun:gun,ring:ring,setWeapon:setWeapon,aimArms:aimArms,lod:lod,hipL:legL.position.y,hipR:legR.position.y,skeleton:skel,
+    head:head,headG:headG,torso:torso,gun:gun,ring:ring,setWeapon:setWeapon,ckGuard:guard,aimArms:aimArms,lod:lod,hipL:legL.position.y,hipR:legR.position.y,skeleton:skel,
     mats:mats,walkPhase:0,team:team,agent:agentId};
 }
 /* ---------- first-person gloves + sleeves, cut from the same model ---------- */
 var ckHandGeo={},ckHandMats={};
 /* two-handed pistol grip, modelled on the real grip shape (tools/hands.py); already in weapon space */
 var ckPH=null;
-function ckPistolHand(side,mk){
-  if(!ckPH){
-    var B=atob($("ckHandsBin").textContent.trim()),u=new Uint8Array(B.length),i; for(i=0;i<B.length;i++)u[i]=B.charCodeAt(i); $("ckHandsBin").remove();
-    ckPH=JSON.parse($("ckHandsMeta").textContent).map(function(p){
+function ckUnpackHands(u,meta){
+  return meta.map(function(p){
       var n=p.v,o=p.o,b=u.buffer,q=new Int16Array(b,o,n*3),P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=new Float32Array(n*3),k;
       o+=n*6; var t=new Uint16Array(b,o,n*2); o+=n*4; var m=new Int8Array(b,o,n*3); o+=n*3; var a=new Uint8Array(b,o,n); o=(o+n+3)&~3;
       for(k=0;k<n*3;k++){ P[k]=q[k]/32767*0.8; N[k]=m[k]/127; }
@@ -190,12 +197,18 @@ function ckPistolHand(side,mk){
       g.setAttribute("uv",new THREE.BufferAttribute(U,2)); g.setAttribute("color",new THREE.BufferAttribute(C,3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,o,p.i),1));
       return {s:p.s,m:p.m,g:g};
     });
+}
+function ckPistolHand(side,mk){
+  if(!ckPH){
+    var B=atob($("ckHandsBin").textContent.trim()),u=new Uint8Array(B.length),i; for(i=0;i<B.length;i++)u[i]=B.charCodeAt(i); $("ckHandsBin").remove();
+    ckPH=ckUnpackHands(u,JSON.parse($("ckHandsMeta").textContent));
   }
   var out=new THREE.Group(); ckPH.forEach(function(p){ if(p.s===side)out.add(new THREE.Mesh(p.g,mk(p.m))); }); return out;
 }
 function buildHand(sleeveColor,accent,side,style){
   var team=G.mySnap&&G.mySnap.team==="orange"?"orange":"blue",ag=G.mySnap&&AGENTS[G.mySnap.agent]?AGENTS[G.mySnap.agent].color:accent||0xff4655;
   function mk(m){ var k=team+"_"+m+"_"+ag; return ckHandMats[k]||(ckHandMats[k]=ckMaterial(m,{team:team,id:"warden",accent:TEAM_COLORS[team],agentCol:ag})); }
+  if(style==="fist")return mk;
   if(style==="pistol")return ckPistolHand(side==="l"?"l":"r",mk);
   side=side==="l"?"l":"r"; var out=new THREE.Group(),bi=side==="r"?3:5,G0=ckLoad().joints.gun;
   if(!ckHandGeo[side]){

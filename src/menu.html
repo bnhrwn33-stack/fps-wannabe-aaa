@@ -13,7 +13,8 @@
       <input type="text" id="nameInput" maxlength="16" placeholder="Player" autocomplete="off">
       <div class="menuTabs" id="menuTabs" role="tablist">
         <button type="button" role="tab" class="sel" data-tab="solo" aria-selected="true">Play solo</button>
-        <button type="button" role="tab" data-tab="friends" aria-selected="false">Play with friends</button>
+        <button type="button" role="tab" data-tab="friends" aria-selected="false">With friends</button>
+        <button type="button" role="tab" data-tab="skins" aria-selected="false">Skins</button>
       </div>
       <div id="tabSolo">
         <label class="f">Rules</label>
@@ -33,7 +34,7 @@
         <button class="btn primary menuPlay" id="soloBtn">Play now</button>
       </div>
       <div id="tabFriends" class="hidden">
-        <p class="menuHelp">Start a room, then send your friends the 6-letter code.</p>
+        <p class="menuHelp">Create a room and send your friends the invite link. It works from any computer.</p>
         <button class="btn primary menuPlay" id="createBtn">Create a room</button>
         <div class="menuOr"><span>or join one</span></div>
         <label class="f" for="joinCode">Room code</label>
@@ -42,7 +43,12 @@
           <button class="btn small" id="joinBtn" style="min-height:50px;padding:10px 24px">Join</button>
         </div>
       </div>
-      <div class="status" id="menuStatus"></div>
+      <div id="tabSkins" class="hidden">
+        <div id="skinCanvas" aria-hidden="true"></div>
+        <div id="skinGuns" class="skinGuns"></div>
+        <div id="skinGrid" class="skinGrid"></div>
+      </div>
+      <div class="status" id="menuStatus" aria-live="polite"></div>
     </div>
     <div class="menuStage">
       <div class="menuAgentInfo"><div class="man" id="menuAgentName"></div><div class="mar" id="menuAgentRole"></div><div class="mab" id="menuAgentBlurb"></div></div>

@@ -96,10 +96,10 @@ function ckLongGun(p,g,parts,M,B,CY,muzzle){
   if(p.bolt||p.semi){
     var bolt=new THREE.Group(); bolt.position.set(0.024,0.045,recvZ+len*0.14); g.add(bolt);
     var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.0055,0.0045,0.05,10),M.steel); arm.rotation.z=Math.PI/2.4; arm.position.x=0.018; bolt.add(arm);
-    var knob=new THREE.Mesh(new THREE.SphereGeometry(0.0105,14,10),M.gunmetal); knob.position.set(0.043,-0.008,0); bolt.add(knob); parts.bolt=bolt; parts.boltZ=bolt.position.z;
+    var knob=new THREE.Mesh(new THREE.SphereGeometry(0.0105,14,10),M.gunmetal); knob.position.set(0.043,-0.008,0); bolt.add(knob); parts.bolt=bolt; parts.boltZ=bolt.position.z; parts.semiAuto=!!p.semi;
   }
   /* controls: charging handle, ejection port with brass, selector, pins */
-  B(0.03,0.009,0.03,M.blued,0,0.057,rb+0.004); B(0.0475,0.019,0.066,M.bore,0.001,0.04,recvZ+len*0.05); B(0.0485,0.011,0.044,M.steel,0.001,0.039,recvZ+len*0.045);
+  parts.charge=B(0.03,0.009,0.03,M.blued,0,0.057,rb+0.004); parts.chargeZ=rb+0.004; B(0.0475,0.019,0.066,M.bore,0.001,0.04,recvZ+len*0.05); parts.carrier=B(0.0485,0.011,0.044,M.steel,0.001,0.039,recvZ+len*0.045); parts.carrierZ=parts.carrier.position.z;
   B(wide+0.006,0.006,0.02,M.steel,0,-0.004,gz-0.004,0.5); CY(0.004,0.004,wide+0.003,M.steel,0,0.0,gz-0.05,"x"); CY(0.004,0.004,wide+0.003,M.steel,0,0.0,rf+0.05,"x");
   B(wide+0.002,0.006,0.05,M.accent,0,-0.006,mz-0.005);
   /* optics */

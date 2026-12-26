@@ -9,6 +9,12 @@ weapons and gloves, and a simpler menu.
 * `src/soldier3d.js`, `src/guns3d.js` – fighters, first-person hands and weapons.
 * `src/env3d.js`, `src/env_patch.py` – walls, crates and ground on all five maps (textures from `tools/map_textures.py`).
 * `src/ui.py`, `src/ui.css`, `src/menu.html` – the menu.
+* `src/arsenal3d.js` – six extra weapons, fists, weapon skins, palms, trees and bushes.
+* `src/play.js` – firing, reloading, knife and fist animation, camera views (key P), practice targets, skins screen.
+* `src/perf3d.js` – speed: merged map pieces, lighter lighting on built-in graphics, memory cleanup.
+* `src/net.js` – rooms between computers. Players meet through a public MQTT message server (traffic is encrypted with a key made
+  from the room code), then switch to a direct WebRTC connection when the networks allow it. PeerJS is the backup way in.
+* `src/play_patch.py` – connects all of these to the original game.
 * `tools/` – Blender scripts that produced the models and face textures.
 
 Human base meshes, skins, hair and eyes: MakeHuman / MPFB assets (CC0).

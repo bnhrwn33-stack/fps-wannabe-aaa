@@ -111,9 +111,11 @@ rep('''    if(climbing){
 ''')
 exec(rd('env_patch.py'))
 exec(rd('ui.py')) if os.path.exists(os.path.join(H,'ui.py')) else None
+exec(rd('play_patch.py'))
 # --- embedded data
 data='<script type="application/json" id="ckMeta">'+rd('ck.json')+'</script>\n<script type="text/plain" id="ckBin">'+b64('ck.bin')+'</script>\n'
 data+='<script type="application/json" id="ckHandsMeta">'+rd('hands.json')+'</script>\n<script type="text/plain" id="ckHandsBin">'+b64('hands.bin')+'</script>\n'
+data+='<script type="application/json" id="ckFistMeta">'+rd('fists.json')+'</script>\n<script type="text/plain" id="ckFistBin">'+b64('fists.bin')+'</script>\n'
 for a in 'rush ember seeker veil warden surge frost volt'.split(): data+='<script type="text/plain" id="ckFace_%s">%s</script>\n'%(a,b64('atlas_%s.webp'%a))
 for f in sorted(os.listdir(os.path.join(H,'tex'))):
     n,k,_=f.split('.') if f.count('.')==2 else ('','','')
