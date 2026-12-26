@@ -1,5 +1,5 @@
 """Builds ../index.html from the untouched original game + the files in this folder."""
-import base64,re,os,sys,hashlib
+import json,base64,re,os,sys,hashlib
 H=os.path.dirname(os.path.abspath(__file__)); rd=lambda n:open(os.path.join(H,n),encoding='utf-8',newline='').read()
 b64=lambda n:base64.b64encode(open(os.path.join(H,n),'rb').read()).decode()
 src=rd('original.html'); assert hashlib.sha256(src.encode()).hexdigest().startswith('c8d08485'),'original changed'
@@ -13,13 +13,15 @@ def cut(a,b,new):
 # --- characters
 cut('function buildSoldier(team,agentId){','/* ---------- weapon models:',rd('soldier3d.js')+'\n')
 cut('function buildHand(sleeveColor,accent){','function buildGrenadeModel(type){','')
-rep('var ph2=buildHand(0x24344a,finish);','var ph2=buildHand(0x24344a,finish,"l");')
+rep('var ph2=buildHand(0x24344a,finish);','var ph2=buildHand(0x24344a,finish,"l","pistol");')
 rep('var sh=buildHand(0x24344a,finish);','var sh=buildHand(0x24344a,finish,"l");')
 rep('gh2.position.set(0.012,-0.155,recvZ+len*0.21); gh2.rotation.x=0.36;','gh2.position.set(0,0.02,recvZ+len*0.2);')
 rep('sh.position.set(-0.01,-0.075,supportZ); sh.rotation.x=-0.25; sh.rotation.z=0.35;','supportZ=Math.max(supportZ,-0.5); sh.position.set(0,0,supportZ);')
-rep('ph.position.set(0.008,-0.115,0.035); ph.rotation.x=0.32;','ph.position.set(0,0.04,0.012);')
+rep('ph.position.set(0.008,-0.115,0.035); ph.rotation.x=0.32;','')
+rep('var ph=buildHand(0x2c3a4a,finish);','var ph=buildHand(0x2c3a4a,finish,"r","pistol");')
+rep('var zh=buildHand(0x2c3a4a,finish);','var zh=buildHand(0x2c3a4a,finish,"r","pistol"),zh2=buildHand(0x2c3a4a,finish,"l","pistol"); g.add(zh2);')
 rep('''ph2.position.set(-0.035,-0.13,0.055); ph2.rotation.x=0.4; ph2.rotation.z=0.5;
-      ph2.scale.set(0.92,0.92,0.92);''','''ph2.position.set(-0.012,-0.04,0.022);''')
+      ph2.scale.set(0.92,0.92,0.92);''','')
 rep('zh.position.set(0.005,-0.13,-0.01); zh.rotation.x=0.3;','zh.position.set(0,0.0,0.0);')
 rep('kh.position.set(0.005,-0.045,-0.055); kh.rotation.x=0.25;','kh.position.set(0,0.1,0.02);')
 rep('gh.position.set(0.01,-0.075,-0.03); gh.rotation.x=-0.5;','gh.position.set(0,0.07,-0.04);')
@@ -75,7 +77,6 @@ s=s[:i]+'''    var zp=function(pts,w,m,b,hole){ g.add(new THREE.Mesh(ckProfile(p
     zp([[-0.1,0.02],[-0.02,0.02],[-0.022,-0.028],[-0.088,-0.028],[-0.1,-0.012]],0.012,polymer,0.001,[[-0.094,0.019],[-0.094,-0.01],[-0.084,-0.023],[-0.028,-0.023],[-0.027,0.019]]);
     B(0.05,0.062,0.055,polymer,0,0.046,-0.215); B(0.046,0.02,0.09,polymer2,0,0.047,-0.09); B(0.012,0.008,0.07,blued,0,0.082,-0.1);
 '''+s[j:]
-rep('zh.position.set(0,0.0,0.0);','zh.position.set(0,0.04,0.012);')
 rep('he:0x3f6030','he:0x3c4430'); rep('for(var ri=0;ri<4;ri++){\n      var rib','for(var ri=0;ri<1;ri++){\n      var rib'); rep('rib.position.y=-0.036+ri*0.024','rib.position.y=0.004')
 rep('new THREE.TorusGeometry(0.05,0.006,7,20),vmMat(0x2e4a24,0.55,0.3)','new THREE.TorusGeometry(0.0515,0.0022,7,40),vmMat(0xc9a51f,0.6,0.1)')
 rep('new THREE.SphereGeometry(0.052,15,12)','new THREE.SphereGeometry(0.052,32,24)')
@@ -108,9 +109,11 @@ rep('''    if(climbing){
       s.shinL.rotation.x=lerp(s.shinL.rotation.x,0.7,0.3); s.shinR.rotation.x=lerp(s.shinR.rotation.x,0.7,0.3); }
     if(climbing){
 ''')
+exec(rd('env_patch.py'))
 exec(rd('ui.py')) if os.path.exists(os.path.join(H,'ui.py')) else None
 # --- embedded data
 data='<script type="application/json" id="ckMeta">'+rd('ck.json')+'</script>\n<script type="text/plain" id="ckBin">'+b64('ck.bin')+'</script>\n'
+data+='<script type="application/json" id="ckHandsMeta">'+rd('hands.json')+'</script>\n<script type="text/plain" id="ckHandsBin">'+b64('hands.bin')+'</script>\n'
 for a in 'rush ember seeker veil warden surge frost volt'.split(): data+='<script type="text/plain" id="ckFace_%s">%s</script>\n'%(a,b64('atlas_%s.webp'%a))
 for f in sorted(os.listdir(os.path.join(H,'tex'))):
     n,k,_=f.split('.') if f.count('.')==2 else ('','','')

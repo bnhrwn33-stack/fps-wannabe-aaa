@@ -16,10 +16,10 @@ function ckTex(c,srgb,wrap){
 function ckGetSet(name){
   var s=ckSets[name]||(ckSets[name]={});
   (ck_hq()?["map","normal","rough"]:["map"]).forEach(function(k){
-    if(s[k])return;
+    if(s[k]||!$("ckTex_"+name+"_"+k))return;
     var im=new Image(),t=new THREE.Texture(im); t.wrapS=t.wrapT=THREE.RepeatWrapping;
     if(k==="map"&&THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
-    t.anisotropy=ck_hq()?8:2; im.onload=function(){ t.needsUpdate=true; (t.userData.also||[]).forEach(function(q){q.needsUpdate=true;}); };
+    t.anisotropy=ck_hq()?8:2; im.onload=function(){ t.needsUpdate=true; (t.ckAlso||[]).forEach(function(q){q.needsUpdate=true;}); };
     im.src="data:image/webp;base64,"+$("ckTex_"+name+"_"+k).textContent; s[k]=t;
   });
   return s;
@@ -84,7 +84,7 @@ function ckAtlas(id){
 var CK_MAT={vest:["cordura",[0x59616b,0x776750],0.8],web:["cordura",[0x343b44,0x4b4131],0.8],
   scarf:["knit",[0x8d8064,0x8d8064],1],mask:["knit",[0x26282c,0x26282c],0.8],knit:["knit",[0x34414d,0x34414d],1.2],
   shell:["shell",[0x5b6570,0x80705a],0.8],hard:["poly",[0x2b2e33,0x2e2c29],0.7],poly:["poly",[0x1d1f22,0x1d1f22],0.7],rubber:["poly",[0x18191b,0x18191b],0.7],
-  boot:["leather",[0x4a443d,0x8a6a48],1],glove:["leather",[0x3b3c3e,0x5a4c3a],0.4],metal:["metal",[0x6d7278,0x6d7278],0.6],fur:["fur",[0xd9cfbd,0xd9cfbd],1.4]};
+  boot:["leather",[0x4a443d,0x8a6a48],1],glove:["glove",[0x3f4246,0x6a5a44],0.7],metal:["metal",[0x6d7278,0x6d7278],0.6],fur:["fur",[0xd9cfbd,0xd9cfbd],1.4]};
 function ckMaterial(key,ctx){
   var hq=ck_hq(),t=ctx.team==="blue"?0:1,o={color:0xffffff,roughness:1,metalness:0,vertexColors:true,envMap:ckEnv(),envMapIntensity:0.45},set,d,ns=0.9;
   if(key==="glow")return new THREE.MeshBasicMaterial({color:ctx.agentCol});
@@ -92,7 +92,7 @@ function ckMaterial(key,ctx){
   if(key==="skin"||key==="eye"||key==="card"){
     o.map=ckAtlas(ctx.id); o.envMapIntensity=key==="eye"?1:0.35; o.roughness=key==="eye"?0.08:key==="skin"?0.5:0.7;
     if(key==="card"){ o.alphaTest=0.32; o.side=THREE.DoubleSide; }
-    if(key==="skin"&&hq){ set=ckGetSet("skin"); if(!ckSets.skinN){ ckSets.skinN=set.normal.clone(); ckSets.skinN.repeat.set(9,9); if(set.normal.image.complete)ckSets.skinN.needsUpdate=true; else (set.normal.userData.also=[]).push(ckSets.skinN); } o.normalMap=ckSets.skinN; o.normalScale=new THREE.Vector2(0.45,0.45); }
+    if(key==="skin"&&hq){ set=ckGetSet("skin"); if(!ckSets.skinN){ ckSets.skinN=set.normal.clone(); ckSets.skinN.repeat.set(9,9); if(set.normal.image.complete)ckSets.skinN.needsUpdate=true; else (set.normal.ckAlso=set.normal.ckAlso||[]).push(ckSets.skinN); } o.normalMap=ckSets.skinN; o.normalScale=new THREE.Vector2(0.45,0.45); }
     return new THREE.MeshStandardMaterial(o);
   }
   if(key==="camo"){ set=ckGetSet("camo_"+ctx.team); }
@@ -100,7 +100,7 @@ function ckMaterial(key,ctx){
   else if(key==="team"||key==="agent"){ set=ckGetSet("cordura"); o.color=key==="team"?ctx.accent:ctx.agentCol; o.emissive=new THREE.Color(o.color); o.emissiveIntensity=key==="team"?0.25:0.06; ns=0.5; }
   else { d=CK_MAT[key]||CK_MAT.hard; set=ckGetSet(d[0]); o.color=d[1][t]; ns=d[2]; }
   o.map=set.map;
-  if(hq){ o.normalMap=set.normal; o.roughnessMap=set.rough; o.normalScale=new THREE.Vector2(ns,ns); } else o.roughness=0.82;
+  if(hq){ o.normalMap=set.normal; if(set.rough)o.roughnessMap=set.rough; else o.roughness=0.88; o.normalScale=new THREE.Vector2(ns,ns); } else o.roughness=0.82;
   if(key==="metal")o.metalness=0.85;
   return new THREE.MeshStandardMaterial(o);
 }
@@ -176,7 +176,27 @@ function buildSoldier(team,agentId){
 }
 /* ---------- first-person gloves + sleeves, cut from the same model ---------- */
 var ckHandGeo={},ckHandMats={};
-function buildHand(sleeveColor,accent,side){
+/* two-handed pistol grip, modelled on the real grip shape (tools/hands.py); already in weapon space */
+var ckPH=null;
+function ckPistolHand(side,mk){
+  if(!ckPH){
+    var B=atob($("ckHandsBin").textContent.trim()),u=new Uint8Array(B.length),i; for(i=0;i<B.length;i++)u[i]=B.charCodeAt(i); $("ckHandsBin").remove();
+    ckPH=JSON.parse($("ckHandsMeta").textContent).map(function(p){
+      var n=p.v,o=p.o,b=u.buffer,q=new Int16Array(b,o,n*3),P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),C=new Float32Array(n*3),k;
+      o+=n*6; var t=new Uint16Array(b,o,n*2); o+=n*4; var m=new Int8Array(b,o,n*3); o+=n*3; var a=new Uint8Array(b,o,n); o=(o+n+3)&~3;
+      for(k=0;k<n*3;k++){ P[k]=q[k]/32767*0.8; N[k]=m[k]/127; }
+      for(k=0;k<n;k++){ U[k*2]=p.uv[0]+t[k*2]/65535*p.uv[2]; U[k*2+1]=p.uv[1]+t[k*2+1]/65535*p.uv[3]; C[k*3]=C[k*3+1]=C[k*3+2]=0.16+0.84*a[k]/255; }
+      var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(P,3)); g.setAttribute("normal",new THREE.BufferAttribute(N,3));
+      g.setAttribute("uv",new THREE.BufferAttribute(U,2)); g.setAttribute("color",new THREE.BufferAttribute(C,3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,o,p.i),1));
+      return {s:p.s,m:p.m,g:g};
+    });
+  }
+  var out=new THREE.Group(); ckPH.forEach(function(p){ if(p.s===side)out.add(new THREE.Mesh(p.g,mk(p.m))); }); return out;
+}
+function buildHand(sleeveColor,accent,side,style){
+  var team=G.mySnap&&G.mySnap.team==="orange"?"orange":"blue",ag=G.mySnap&&AGENTS[G.mySnap.agent]?AGENTS[G.mySnap.agent].color:accent||0xff4655;
+  function mk(m){ var k=team+"_"+m+"_"+ag; return ckHandMats[k]||(ckHandMats[k]=ckMaterial(m,{team:team,id:"warden",accent:TEAM_COLORS[team],agentCol:ag})); }
+  if(style==="pistol")return ckPistolHand(side==="l"?"l":"r",mk);
   side=side==="l"?"l":"r"; var out=new THREE.Group(),bi=side==="r"?3:5,G0=ckLoad().joints.gun;
   if(!ckHandGeo[side]){
     ckHandGeo[side]=[];
@@ -205,10 +225,6 @@ function buildHand(sleeveColor,accent,side){
     limb(hd.clone().addScaledVector(dir,-0.005),hd.clone().addScaledVector(dir,0.11),0.03,0.036,"mask");
     limb(el.clone().addScaledVector(dir,-0.07),el.clone().addScaledVector(dir,0.42),0.05,0.075,"camo");
   }
-  var team=G.mySnap&&G.mySnap.team==="orange"?"orange":"blue",ag=G.mySnap&&AGENTS[G.mySnap.agent]?AGENTS[G.mySnap.agent].color:accent||0xff4655;
-  ckHandGeo[side].forEach(function(p){
-    var k=team+"_"+p.m+"_"+ag; if(!ckHandMats[k])ckHandMats[k]=ckMaterial(p.m,{team:team,id:"warden",accent:TEAM_COLORS[team],agentCol:ag});
-    out.add(new THREE.Mesh(p.g,ckHandMats[k]));
-  });
+  ckHandGeo[side].forEach(function(p){ out.add(new THREE.Mesh(p.g,mk(p.m))); });
   return out;
 }

@@ -7,6 +7,7 @@ weapons and gloves, and a simpler menu.
 
 * `src/original.html` – the original game, untouched. `python src/build.py` builds `index.html` from it.
 * `src/soldier3d.js`, `src/guns3d.js` – fighters, first-person hands and weapons.
+* `src/env3d.js`, `src/env_patch.py` – walls, crates and ground on all five maps (textures from `tools/map_textures.py`).
 * `src/ui.py`, `src/ui.css`, `src/menu.html` – the menu.
 * `tools/` – Blender scripts that produced the models and face textures.
 
