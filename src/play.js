@@ -39,13 +39,28 @@ function ckAnimate(dt,now){
 }
 /* a shot of mine was really fired (or predicted) */
 function ckMyShot(){ ckShot=0; ckCylT++; }
+/* ---------- peeking around walls ---------- */
+var CK_PEEK=0.55,ckLean=0,touchPeek=0;
+/* -1 left, 1 right; less when a wall is in the way, so nobody ever looks or shoots through it */
+function ckPeekTo(map,p,yaw,btn){
+  var s=((btn&BTN.leanR)?1:0)-((btn&BTN.leanL)?1:0); if(!s||!p.onGround||p.climbing||p.mantleT>0)return 0;
+  var h=raycastMap(map,{x:p.x,y:p.y+playerHeight(p.crouch)-0.18,z:p.z},{x:Math.cos(yaw)*s,y:0,z:-Math.sin(yaw)*s},CK_PEEK+0.25);
+  var k=h.box?clamp((h.dist-0.22)/CK_PEEK,0,1):1,y=p.y+playerHeight(p.crouch)-0.26;
+  while(k>0&&overlapsMap(map,p.x+Math.cos(yaw)*s*k*CK_PEEK,y,p.z-Math.sin(yaw)*s*k*CK_PEEK,0.16,0.13))k=Math.max(0,k-0.12); /* wall corners */
+  return s*k;
+}
+function ckPeekMe(btn,dt){ var me=G.mySnap,to=me&&me.alive&&!me.channel&&!me.droneMode&&G.pred?ckPeekTo(MAPS[G.mapId],G.pred,G.yaw,btn):0; ckLean=lerp(ckLean,to,1-Math.exp(-10*dt)); if(Math.abs(ckLean)<0.003)ckLean=0; }
+/* other players see the whole body tilt */
+function ckPeekPose(s,r,p,dt){
+  r.lean=lerp(r.lean||0,p.alive?p.lean||0:0,p.ckMe?1:1-Math.exp(-14*dt)); var a=r.lean*Math.asin(CK_PEEK/(playerHeight(p.crouch)-0.15))*0.95; s.group.rotation.z=a; s.legL.rotation.z=s.legR.rotation.z=-a*0.55;
+}
 /* ---------- camera views ---------- */
 var CK_VIEWS=[["First person",0,0,0],["Behind, right shoulder",0.62,0.22,2.1],["Behind, left shoulder",-0.62,0.22,2.1],["Far view",0.35,0.75,4.3]],ckAimD=20,ckCamK=0;
 function ckView(){ return clamp(settings.camView|0,0,CK_VIEWS.length-1); }
 function ckThird(){ var me=G.mySnap; return ckView()>0&&!G.ads&&me&&me.alive&&!me.droneMode&&!G.camViewId&&G.pred; }
 function ckNextView(){ settings.camView=(ckView()+1)%CK_VIEWS.length; saveSettings(); if($("camSel"))$("camSel").value=settings.camView; toast("Camera: "+CK_VIEWS[ckView()][0]); }
 function ckCamera(dt){
-  if(!ckThird())return false; var v=CK_VIEWS[ckView()],p=G.pred,eye={x:p.x,y:p.y+playerHeight(p.crouch)-0.12,z:p.z},d=dirFromYawPitch(G.yaw,G.pitch),map=MAPS[G.mapId];
+  if(!ckThird())return false; var v=CK_VIEWS[ckView()],p=G.pred,eye={x:p.x+Math.cos(G.yaw)*ckLean*CK_PEEK,y:p.y+playerHeight(p.crouch)-0.12,z:p.z-Math.sin(G.yaw)*ckLean*CK_PEEK},d=dirFromYawPitch(G.yaw,G.pitch),map=MAPS[G.mapId];
   /* where a bullet from the eye would land: the camera looks exactly there, so the crosshair never lies */
   var far=raycastMap(map,eye,d,120).dist; (G.snap.targets||[]).forEach(function(t){ if(!t.up)return; var h=rayAABB(eye,d,t.x-0.45,t.y,t.z-0.3,t.x+0.45,t.y+1.8,t.z+0.3); if(h>=0&&h<far)far=h; });
   (G.snap.players||[]).forEach(function(q){ if(q.id===G.myId||!q.alive)return; var h=rayAABB(eye,d,q.x-0.4,q.y,q.z-0.4,q.x+0.4,q.y+1.85,q.z+0.4); if(h>=0&&h<far)far=h; });
@@ -56,7 +71,7 @@ function ckCamera(dt){
   var tx=eye.x+d.x*ckAimD-camera.position.x,ty=eye.y+d.y*ckAimD-camera.position.y,tz=eye.z+d.z*ckAimD-camera.position.z;
   camera.rotation.order="YXZ"; camera.rotation.set(Math.atan2(ty,Math.hypot(tx,tz)),Math.atan2(-tx,-tz),0); return true;
 }
-function ckSelf(p){ if(!ckThird()||ckCamK<0.7)return null; return Object.assign({},p,{x:G.pred.x,y:G.pred.y,z:G.pred.z,yaw:G.yaw,pitch:G.pitch,crouch:G.pred.crouch,speed:G.pred.speed2d,ckMe:true}); }
+function ckSelf(p){ if(!ckThird()||ckCamK<0.7)return null; return Object.assign({},p,{x:G.pred.x,y:G.pred.y,z:G.pred.z,yaw:G.yaw,pitch:G.pitch,crouch:G.pred.crouch,speed:G.pred.speed2d,lean:ckLean,ckMe:true}); }
 /* third-person arm moves for knife and fists */
 function ckSwingPose(s,p,dt){
   var m=ckMelee(p.weapon),f=p.weapon==="fists"; s.ckSw=(s.ckSw==null?9:s.ckSw)+dt; if(s.gun)s.gun.visible=!f; if(!m||!p.alive||p.climbing||p.mantle)return;

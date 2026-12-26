@@ -171,3 +171,26 @@ rep('    buyPreview.model.scale.setScalar(previewScale);\n','    var pm=buyPrevi
 rep('  scene = new THREE.Scene();','  scene = new THREE.Scene(); var rm=scene.remove; scene.remove=function(){ for(var i=0;i<arguments.length;i++)ckTrash(arguments[i]); return rm.apply(scene,arguments); };')
 rep('ckLoading(true,"Loading "','ckSweep(true); ckLoading(true,"Loading "')
 rep('var ckVmOld=null;\nfunction buildViewmodel(weaponId){','var ckVmOld=null;\nfunction buildViewmodel(weaponId){\n  if(viewmodel)viewmodel.children.forEach(ckTrash);')
+# --- peek left / right in every mode
+rep('*lean*0.34','*lean*CK_PEEK',2); rep('*q.lean*0.34','*q.lean*CK_PEEK',2)
+rep('var tBody=rayAABB(origin,dir,q.x-0.36,q.y,q.z-0.36,q.x+0.36,headBase,q.z+0.36);','var bx=q.x+leanX*0.5,bz=q.z+leanZ*0.5,tBody=rayAABB(origin,dir,bx-0.36,q.y,bz-0.36,bx+0.36,headBase,bz+0.36);')
+rep("""    var leanTarget=H.ruleset==="siege"&&P.onGround&&!P.channel?
+      ((P.input.btn&BTN.leanR)?1:0)-((P.input.btn&BTN.leanL)?1:0):0;""","""    var leanTarget=P.channel||P.droneMode?0:ckPeekTo(hostMap(),P,P.input.yaw,P.input.btn);""")
+rep("""  }else if(G.keys[bindCode("use")]||touchUse) btn|=BTN.use;""","""  }else{
+    if(G.keys[bindCode("use")]||touchUse) btn|=BTN.use;
+    if(G.keys[bindCode("peekL")])btn|=BTN.leanL;
+    if(G.keys[bindCode("peekR")])btn|=BTN.leanR;
+  }
+  if(touchPeek)btn|=touchPeek<0?BTN.leanL:BTN.leanR;""")
+rep('    var leanAmt=me2&&me2.lean?me2.lean:0;','    ckPeekMe(input.btn,dt); var leanAmt=ckLean;')
+rep('leanAmt*0.34','leanAmt*CK_PEEK',2)
+rep('-(me2&&me2.lean?me2.lean*0.16:0)+','-ckLean*0.16+')
+rep('    r.deathT=lerp(r.deathT,p.alive?0:1,1-Math.exp(-6.5*dt));','    ckPeekPose(s,r,p,dt); r.deathT=lerp(r.deathT,p.alive?0:1,1-Math.exp(-6.5*dt));')
+rep('var DEFAULT_BINDS={camera:"KeyP",','var DEFAULT_BINDS={camera:"KeyP",peekL:"KeyJ",peekR:"KeyK",')
+rep('var BIND_LABELS={camera:"Change camera",','var BIND_LABELS={peekL:"Peek left (hold)",peekR:"Peek right (hold)",camera:"Change camera",')
+rep('leanL:"Siege lean left",leanR:"Siege lean right"','leanL:"Siege peek left (hold)",leanR:"Siege peek right (hold)"')
+rep('<div><b>P</b>Camera view</div>','<div><b id="kPeekL">J</b><b id="kPeekR">K</b>Peek left / right</div><div><b>P</b>Camera view</div>')
+rep('$("keyHelp").classList.toggle("hidden",mode!=="solo");','$("keyHelp").classList.toggle("hidden",mode!=="solo"); ["L","R"].forEach(function(k){ $("kPeek"+k).textContent=bindCode((G.ruleset==="siege"?"lean":"peek")+k).replace(/^(Key|Digit)/,""); });')
+rep('<span><span class="kbd">B</span></span><span>Buy menu (buy zone / buy phase)</span>','<span><span class="kbd">J</span> / <span class="kbd">K</span> hold</span><span>Peek left / right around a wall (Siege Rules: Q / E). Change the keys in Settings</span>\n      <span><span class="kbd">B</span></span><span>Buy menu (buy zone / buy phase)</span>')
+rep('  <button class="tbtn" id="tAbil"','  <button class="tbtn" id="tPeekL" aria-label="Peek left" style="right:200px;top:66px;width:52px;height:52px">&#9664;</button>\n  <button class="tbtn" id="tPeekR" aria-label="Peek right" style="right:140px;top:66px;width:52px;height:52px">&#9654;</button>\n  <button class="tbtn" id="tAbil"')
+rep('  bindBtn("tAim",function(){touchAim=!touchAim});','  bindBtn("tAim",function(){touchAim=!touchAim});\n  bindBtn("tPeekL",function(){touchPeek=-1},function(){touchPeek=0}); bindBtn("tPeekR",function(){touchPeek=1},function(){touchPeek=0});')

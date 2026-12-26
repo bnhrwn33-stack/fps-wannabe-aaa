@@ -798,7 +798,7 @@ input[type=color]{width:100%;height:42px;background:#0a121b;border:1px solid var
 <!-- HUD -->
 <div id="hud" class="hidden">
   <div id="radarWrap"><canvas id="radar" width="168" height="168"></canvas></div>
-  <div id="keyHelp"><div><b>B</b>Weapons</div><div><b>P</b>Camera view</div><div><b>3</b>Knife, again for fists</div><div><b>4</b>Grenades</div><div><b>Tab</b>Score</div></div>
+  <div id="keyHelp"><div><b>B</b>Weapons</div><div><b id="kPeekL">J</b><b id="kPeekR">K</b>Peek left / right</div><div><b>P</b>Camera view</div><div><b>3</b>Knife, again for fists</div><div><b>4</b>Grenades</div><div><b>Tab</b>Score</div></div>
   <div id="soloStats" class="hidden"></div>
   <div id="scoreBar">
     <div class="sc blue" id="scoreBlue">0</div>
@@ -857,6 +857,8 @@ input[type=color]{width:100%;height:42px;background:#0a121b;border:1px solid var
   <button class="tbtn" id="tBuy">BUY</button>
   <button class="tbtn" id="tPause">II</button>
   <button class="tbtn" id="tUse" style="right:18px;top:214px;width:52px;height:52px">USE</button>
+  <button class="tbtn" id="tPeekL" aria-label="Peek left" style="right:200px;top:66px;width:52px;height:52px">&#9664;</button>
+  <button class="tbtn" id="tPeekR" aria-label="Peek right" style="right:140px;top:66px;width:52px;height:52px">&#9654;</button>
   <button class="tbtn" id="tAbil" style="right:18px;top:278px;width:52px;height:52px">ABIL</button>
 </div>
 <div id="captureOverlay" class="hidden">
@@ -1114,6 +1116,7 @@ input[type=color]{width:100%;height:42px;background:#0a121b;border:1px solid var
     <div class="helpGrid">
       <span><span class="kbd">W A S D</span> + mouse</span><span>Move &amp; look</span>
       <span><span class="kbd">LMB</span> / <span class="kbd">RMB</span></span><span>Fire / aim (sniper scope)</span>
+      <span><span class="kbd">J</span> / <span class="kbd">K</span> hold</span><span>Peek left / right around a wall (Siege Rules: Q / E). Change the keys in Settings</span>
       <span><span class="kbd">B</span></span><span>Buy menu (buy zone / buy phase)</span>
       <span><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span> <span class="kbd">Q</span></span><span>Primary / pistol / knife / grenade / last weapon</span>
       <span><span class="kbd">R</span> <span class="kbd">G</span> <span class="kbd">E</span> <span class="kbd">F</span></span><span>Reload / drop weapon or bomb / pick up, plant, defuse (hold), open or close doors (tap) / inspect</span>
@@ -1406,7 +1409,7 @@ function randCode(){var c="ABCDEFGHJKMNPQRSTUVWXYZ23456789",o="";for(var i=0;i<6
 function uid(){return "p"+Math.random().toString(36).slice(2,10)}
 
 /* ---------- settings (persisted) ---------- */
-var DEFAULT_BINDS={camera:"KeyP",forward:"KeyW",back:"KeyS",left:"KeyA",right:"KeyD",jump:"Space",crouch:"ControlLeft",walk:"ShiftLeft",
+var DEFAULT_BINDS={camera:"KeyP",peekL:"KeyJ",peekR:"KeyK",forward:"KeyW",back:"KeyS",left:"KeyA",right:"KeyD",jump:"Space",crouch:"ControlLeft",walk:"ShiftLeft",
   buy:"KeyB",reload:"KeyR",drop:"KeyG",use:"KeyE",inspect:"KeyF",spray:"KeyT",ping:"KeyZ",voice:"KeyV",
   abilC:"KeyC",abilQ:"KeyQ",abilE:"KeyE",ult:"KeyX",radio:"KeyX",chatAll:"Enter",chatTeam:"KeyY",lastWeapon:"KeyQ",
   leanL:"KeyQ",leanR:"KeyE",siegeUse:"KeyF",gadget:"KeyG",barricade:"KeyH",reinforce:"KeyJ",drone:"Digit5",camCycle:"KeyX",altFire:"KeyN"};
@@ -4289,13 +4292,28 @@ function ckAnimate(dt,now){
 }
 /* a shot of mine was really fired (or predicted) */
 function ckMyShot(){ ckShot=0; ckCylT++; }
+/* ---------- peeking around walls ---------- */
+var CK_PEEK=0.55,ckLean=0,touchPeek=0;
+/* -1 left, 1 right; less when a wall is in the way, so nobody ever looks or shoots through it */
+function ckPeekTo(map,p,yaw,btn){
+  var s=((btn&BTN.leanR)?1:0)-((btn&BTN.leanL)?1:0); if(!s||!p.onGround||p.climbing||p.mantleT>0)return 0;
+  var h=raycastMap(map,{x:p.x,y:p.y+playerHeight(p.crouch)-0.18,z:p.z},{x:Math.cos(yaw)*s,y:0,z:-Math.sin(yaw)*s},CK_PEEK+0.25);
+  var k=h.box?clamp((h.dist-0.22)/CK_PEEK,0,1):1,y=p.y+playerHeight(p.crouch)-0.26;
+  while(k>0&&overlapsMap(map,p.x+Math.cos(yaw)*s*k*CK_PEEK,y,p.z-Math.sin(yaw)*s*k*CK_PEEK,0.16,0.13))k=Math.max(0,k-0.12); /* wall corners */
+  return s*k;
+}
+function ckPeekMe(btn,dt){ var me=G.mySnap,to=me&&me.alive&&!me.channel&&!me.droneMode&&G.pred?ckPeekTo(MAPS[G.mapId],G.pred,G.yaw,btn):0; ckLean=lerp(ckLean,to,1-Math.exp(-10*dt)); if(Math.abs(ckLean)<0.003)ckLean=0; }
+/* other players see the whole body tilt */
+function ckPeekPose(s,r,p,dt){
+  r.lean=lerp(r.lean||0,p.alive?p.lean||0:0,p.ckMe?1:1-Math.exp(-14*dt)); var a=r.lean*Math.asin(CK_PEEK/(playerHeight(p.crouch)-0.15))*0.95; s.group.rotation.z=a; s.legL.rotation.z=s.legR.rotation.z=-a*0.55;
+}
 /* ---------- camera views ---------- */
 var CK_VIEWS=[["First person",0,0,0],["Behind, right shoulder",0.62,0.22,2.1],["Behind, left shoulder",-0.62,0.22,2.1],["Far view",0.35,0.75,4.3]],ckAimD=20,ckCamK=0;
 function ckView(){ return clamp(settings.camView|0,0,CK_VIEWS.length-1); }
 function ckThird(){ var me=G.mySnap; return ckView()>0&&!G.ads&&me&&me.alive&&!me.droneMode&&!G.camViewId&&G.pred; }
 function ckNextView(){ settings.camView=(ckView()+1)%CK_VIEWS.length; saveSettings(); if($("camSel"))$("camSel").value=settings.camView; toast("Camera: "+CK_VIEWS[ckView()][0]); }
 function ckCamera(dt){
-  if(!ckThird())return false; var v=CK_VIEWS[ckView()],p=G.pred,eye={x:p.x,y:p.y+playerHeight(p.crouch)-0.12,z:p.z},d=dirFromYawPitch(G.yaw,G.pitch),map=MAPS[G.mapId];
+  if(!ckThird())return false; var v=CK_VIEWS[ckView()],p=G.pred,eye={x:p.x+Math.cos(G.yaw)*ckLean*CK_PEEK,y:p.y+playerHeight(p.crouch)-0.12,z:p.z-Math.sin(G.yaw)*ckLean*CK_PEEK},d=dirFromYawPitch(G.yaw,G.pitch),map=MAPS[G.mapId];
   /* where a bullet from the eye would land: the camera looks exactly there, so the crosshair never lies */
   var far=raycastMap(map,eye,d,120).dist; (G.snap.targets||[]).forEach(function(t){ if(!t.up)return; var h=rayAABB(eye,d,t.x-0.45,t.y,t.z-0.3,t.x+0.45,t.y+1.8,t.z+0.3); if(h>=0&&h<far)far=h; });
   (G.snap.players||[]).forEach(function(q){ if(q.id===G.myId||!q.alive)return; var h=rayAABB(eye,d,q.x-0.4,q.y,q.z-0.4,q.x+0.4,q.y+1.85,q.z+0.4); if(h>=0&&h<far)far=h; });
@@ -4306,7 +4324,7 @@ function ckCamera(dt){
   var tx=eye.x+d.x*ckAimD-camera.position.x,ty=eye.y+d.y*ckAimD-camera.position.y,tz=eye.z+d.z*ckAimD-camera.position.z;
   camera.rotation.order="YXZ"; camera.rotation.set(Math.atan2(ty,Math.hypot(tx,tz)),Math.atan2(-tx,-tz),0); return true;
 }
-function ckSelf(p){ if(!ckThird()||ckCamK<0.7)return null; return Object.assign({},p,{x:G.pred.x,y:G.pred.y,z:G.pred.z,yaw:G.yaw,pitch:G.pitch,crouch:G.pred.crouch,speed:G.pred.speed2d,ckMe:true}); }
+function ckSelf(p){ if(!ckThird()||ckCamK<0.7)return null; return Object.assign({},p,{x:G.pred.x,y:G.pred.y,z:G.pred.z,yaw:G.yaw,pitch:G.pitch,crouch:G.pred.crouch,speed:G.pred.speed2d,lean:ckLean,ckMe:true}); }
 /* third-person arm moves for knife and fists */
 function ckSwingPose(s,p,dt){
   var m=ckMelee(p.weapon),f=p.weapon==="fists"; s.ckSw=(s.ckSw==null?9:s.ckSw)+dt; if(s.gun)s.gun.visible=!f; if(!m||!p.alive||p.climbing||p.mantle)return;
@@ -7876,9 +7894,9 @@ function killPlayer(victim,attacker,weaponId,head,opts){
 /* ----- shooting ----- */
 function eyePos(P){
   var lean=P.lean||0;
-  return {x:P.x+Math.cos(P.input.yaw)*lean*0.34,
+  return {x:P.x+Math.cos(P.input.yaw)*lean*CK_PEEK,
     y:P.y+playerHeight(P.crouch)-0.18,
-    z:P.z-Math.sin(P.input.yaw)*lean*0.34};
+    z:P.z-Math.sin(P.input.yaw)*lean*CK_PEEK};
 }
 function dirFromYawPitch(yaw,pitch){
   return {x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};
@@ -7895,11 +7913,11 @@ function resolveBulletSegment(P,weaponId,def,origin,dir,segLen,penMul,materials,
     if(!q.alive||q.id===P.id)continue;
     if(H.mode!=="solo"&&H.mode!=="ffa"&&q.team===P.team&&!H.friendlyFire)continue;
     var hh=playerHeight(q.crouch),headBase=q.y+hh-0.36;
-    var leanX=q.lean?Math.cos(q.input.yaw)*q.lean*0.34:0;
-    var leanZ=q.lean?-Math.sin(q.input.yaw)*q.lean*0.34:0;
+    var leanX=q.lean?Math.cos(q.input.yaw)*q.lean*CK_PEEK:0;
+    var leanZ=q.lean?-Math.sin(q.input.yaw)*q.lean*CK_PEEK:0;
     var tHead=rayAABB(origin,dir,q.x+leanX-0.23,headBase,q.z+leanZ-0.23,
       q.x+leanX+0.23,q.y+hh+0.04,q.z+leanZ+0.23);
-    var tBody=rayAABB(origin,dir,q.x-0.36,q.y,q.z-0.36,q.x+0.36,headBase,q.z+0.36);
+    var bx=q.x+leanX*0.5,bz=q.z+leanZ*0.5,tBody=rayAABB(origin,dir,bx-0.36,q.y,bz-0.36,bx+0.36,headBase,bz+0.36);
     var t=-1,hd=false;
     if(tHead>=0&&(tBody<0||tHead<=tBody)){t=tHead;hd=true;}
     else if(tBody>=0)t=tBody;
@@ -9357,8 +9375,7 @@ function hostTick(dt){
     var speedMul=def.speed||1;
     if(H.ruleset==="siege"&&P.siege)speedMul*=0.82+P.siege.speed*0.09;
     if(H.ruleset==="siege"&&(P.input.btn&BTN.aim))speedMul*=0.72;
-    var leanTarget=H.ruleset==="siege"&&P.onGround&&!P.channel?
-      ((P.input.btn&BTN.leanR)?1:0)-((P.input.btn&BTN.leanL)?1:0):0;
+    var leanTarget=P.channel||P.droneMode?0:ckPeekTo(hostMap(),P,P.input.yaw,P.input.btn);
     P.lean=lerp(P.lean||0,leanTarget,1-Math.exp(-10*dt));
     var prepFrozen=H.phase==="prep"&&P.team===H.attackerTeam&&!P.droneMode;
     var droneFrozen=!!P.droneMode;
@@ -10520,7 +10537,7 @@ function syncRemoteModels(snap,dt){
     r.landT=Math.max(0,r.landT-dt*5);
     s.group.position.set(r.x,r.y,r.z); s.lod(camera.position.distanceTo(s.group.position));
     s.group.rotation.y=r.yaw+Math.PI;
-    r.deathT=lerp(r.deathT,p.alive?0:1,1-Math.exp(-6.5*dt));
+    ckPeekPose(s,r,p,dt); r.deathT=lerp(r.deathT,p.alive?0:1,1-Math.exp(-6.5*dt));
     if(p.alive&&r.deathT<0.02)r.deathT=0;
     s.group.rotation.x=-r.deathT*1.52;
     s.group.position.y=r.y+r.deathT*0.24;
@@ -11417,7 +11434,7 @@ function enterGame(mapId,mode){
   }
   buildViewmodel("pistol");
   $("killfeed").innerHTML=""; $("chatLog").innerHTML="";
-  $("soloStats").classList.toggle("hidden",mode!=="solo"); $("keyHelp").classList.toggle("hidden",mode!=="solo");
+  $("soloStats").classList.toggle("hidden",mode!=="solo"); $("keyHelp").classList.toggle("hidden",mode!=="solo"); ["L","R"].forEach(function(k){ $("kPeek"+k).textContent=bindCode((G.ruleset==="siege"?"lean":"peek")+k).replace(/^(Key|Digit)/,""); });
   showScreen("game");
   closeBuy(true); closePause(true);
   $("matchEnd").classList.add("hidden");
@@ -12257,7 +12274,12 @@ function currentInput(){
     if(G.keys[bindCode("siegeUse")]||touchUse)btn|=BTN.use;
     if(G.keys[bindCode("leanL")])btn|=BTN.leanL;
     if(G.keys[bindCode("leanR")])btn|=BTN.leanR;
-  }else if(G.keys[bindCode("use")]||touchUse) btn|=BTN.use;
+  }else{
+    if(G.keys[bindCode("use")]||touchUse) btn|=BTN.use;
+    if(G.keys[bindCode("peekL")])btn|=BTN.leanL;
+    if(G.keys[bindCode("peekR")])btn|=BTN.leanR;
+  }
+  if(touchPeek)btn|=touchPeek<0?BTN.leanL:BTN.leanR;
   if(G.buyOpen||G.pauseOpen||!$("chatInputWrap").classList.contains("hidden")){ mx=0;mz=0;btn=0; }
   return {mx:clamp(mx,-1,1),mz:clamp(mz,-1,1),yaw:G.yaw,pitch:G.pitch,btn:btn};
 }
@@ -12731,6 +12753,7 @@ window.addEventListener("touchstart",function(){ if(!isTouch){isTouch=true;updat
     if(G.touchParkourJoy){touchJoy.active=false;touchJoy.x=touchJoy.y=0;G.touchParkourJoy=false;}
   });
   bindBtn("tAim",function(){touchAim=!touchAim});
+  bindBtn("tPeekL",function(){touchPeek=-1},function(){touchPeek=0}); bindBtn("tPeekR",function(){touchPeek=1},function(){touchPeek=0});
   bindBtn("tReload",function(){sendAction({t:"reload"})});
   bindBtn("tBuy",function(){G.buyOpen?closeBuy():openBuy()});
   bindBtn("tUse",function(){touchUse=true;
@@ -13021,14 +13044,14 @@ function tick(dt,now){
     G.landDip=Math.max(0,(G.landDip||0)-dt*0.55);
     var parkourPhase=G.pred.mantleT>0?G.pred.mantlePhase:0;
     var parkourArc=G.pred.mantleT>0?Math.sin(parkourPhase*Math.PI):0;
-    var leanAmt=me2&&me2.lean?me2.lean:0;
-    camera.position.set(G.pred.x+Math.cos(G.yaw)*leanAmt*0.34,
+    ckPeekMe(input.btn,dt); var leanAmt=ckLean;
+    camera.position.set(G.pred.x+Math.cos(G.yaw)*leanAmt*CK_PEEK,
       G.pred.y+eyeH+bobY-(G.landDip||0)*Math.sin(Math.min(1,(G.landDip||0)*6)*Math.PI*0.5)
-      -parkourArc*0.1,G.pred.z-Math.sin(G.yaw)*leanAmt*0.34);
+      -parkourArc*0.1,G.pred.z-Math.sin(G.yaw)*leanAmt*CK_PEEK);
     camera.rotation.order="YXZ";
     camera.rotation.y=G.yaw;
     camera.rotation.x=G.pitch-parkourArc*0.14;
-    var leanTarget=clamp(-input.mx*0.035,-0.05,0.05)-(me2&&me2.lean?me2.lean*0.16:0)+
+    var leanTarget=clamp(-input.mx*0.035,-0.05,0.05)-ckLean*0.16+
       (G.pred.mantleT>0?Math.sin(parkourPhase*Math.PI*2)*0.055:0);
     camera.rotation.z=lerp(camera.rotation.z,leanTarget,1-Math.exp(-10*dt));
     ckTP=ckCamera(dt);
@@ -13259,12 +13282,12 @@ function fillUnlockSelect(sel,list,current){
   }).join("");
   sel.value=current;
 }
-var BIND_LABELS={camera:"Change camera",forward:"Forward",back:"Back",left:"Left",right:"Right",jump:"Jump",
+var BIND_LABELS={peekL:"Peek left (hold)",peekR:"Peek right (hold)",camera:"Change camera",forward:"Forward",back:"Back",left:"Left",right:"Right",jump:"Jump",
   crouch:"Crouch",walk:"Walk quiet",buy:"Buy menu",reload:"Reload",drop:"Drop",
   use:"Use / plant / defuse",inspect:"Inspect",spray:"Spray",ping:"Ping",voice:"Voice PTT",
   abilC:"Ability C",abilQ:"Ability Q",abilE:"Ability E / Use",ult:"Ultimate / Radio",
   chatAll:"Chat all",chatTeam:"Chat team",
-  leanL:"Siege lean left",leanR:"Siege lean right",siegeUse:"Siege interact",
+  leanL:"Siege peek left (hold)",leanR:"Siege peek right (hold)",siegeUse:"Siege interact",
   gadget:"Siege secondary gadget",barricade:"Siege barricade",
   reinforce:"Siege reinforce",drone:"Siege drone",camCycle:"Siege cameras / scan",
   altFire:"Alt fire (burst / silencer)"};
