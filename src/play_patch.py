@@ -255,3 +255,69 @@ i0=s.index('<span>Hold <span class="kbd">E</span> on a purple orb'); i1=s.index(
 s=s[:i0]+'<span>Hold <span class="kbd">E</span> for 10 seconds without stopping to blow it up before the others do. You cannot shoot while holding; let go to cancel, and the timer goes back to the start. It wins the round, or gives 3 points in deathmatch'+s[i1:]
 rep('    cw.classList.remove("hidden");\n    $("channelLbl")','    cw.classList.remove("hidden"); cw.classList.toggle("ckHold",/^orb:/.test(me.channel.kind));\n    $("channelLbl")')
 rep('#channelBar{height:11px;','#channelWrap.ckHold{bottom:auto;top:15%}\n#channelBar{height:11px;')
+# --- duel 1 v 1 with a gun ladder, and bots
+i=s.index('</style>'); s=s[:i]+rd('duel.css')+s[i:]
+rep('/* ---------- wiring ---------- */\n',rd('duel.js')+'/* ---------- wiring ---------- */\n')
+rep('        <button type="button" role="tab" data-tab="friends" aria-selected="false">With friends</button>\n','        <button type="button" role="tab" data-tab="friends" aria-selected="false">With friends</button>\n        <button type="button" role="tab" data-tab="duel" aria-selected="false">Duel 1v1</button>\n')
+rep('      <div id="tabSkins" class="hidden">','''      <div id="tabDuel" class="hidden">
+        <p class="menuHelp">Two players. Every kill gives you a better gun, and every death takes one gun back. No rounds: you return at once.</p>
+        <label class="f">Kills to win (even number, up to 100)</label>
+        <div class="ckKills"></div>
+        <button class="btn primary menuPlay" id="ckDuelCreate">Open a duel room</button>
+        <div class="menuOr"><span>no one around? enter a bot's room</span></div>
+        <div class="botRooms" id="ckBotRooms"></div>
+      </div>
+      <div id="tabSkins" class="hidden">''')
+rep('$("tabSkins").classList.toggle("hidden",t!=="skins");','$("tabSkins").classList.toggle("hidden",t!=="skins"); $("tabDuel").classList.toggle("hidden",t!=="duel"); if(t==="duel")ckKillsUI();')
+rep('  $("soloBtn").onclick=function(){ startSolo(); };','  ckDuelMenu();\n  $("soloBtn").onclick=function(){ startSolo(); };')
+rep('  arms:{name:"Arms Race",respawn:true,arms:true},','  arms:{name:"Arms Race",respawn:true,arms:true},\n  duel:{name:"Duel 1v1",respawn:true,duel:true},')
+rep('        <option value="arms">Arms Race / Gun Game</option></select></div>','        <option value="arms">Arms Race / Gun Game</option>\n        <option value="duel">Duel 1v1</option></select></div>')
+rep('    <div class="presetRow" id="presetRow">\n','    <div class="presetRow" id="presetRow">\n      <button class="btn small" data-preset="duel">Duel 1v1</button>\n')
+rep('''    <label class="f">Map</label>
+    <div class="mapCards"''','''    <div class="ckDuelBox hidden" id="ckDuelBox"><label class="f">Kills to win (even number, up to 100)</label><div class="ckKills"></div><div id="ckDuelSeat"></div></div>
+    <label class="f">Map</label>
+    <div class="mapCards"''')
+rep('      if(preset==="comp"){','      if(preset==="duel")L.mode="duel";\n      else if(preset==="comp"){')
+rep('["arms","Arms Race"]].forEach','["arms","Arms Race"],["duel","Duel 1v1"]].forEach')
+rep('function renderLobbyInner(){\n  if(!L) return;\n','function renderLobbyInner(){\n  if(!L) return;\n  ckDuelNorm(); ckDuelLobby();\n')
+rep('  if(G.role==="host"&&L) netBroadcast({t:"lobby"','  ckDuelNorm();\n  if(G.role==="host"&&L) netBroadcast({t:"lobby"')
+rep('  var opts=mode==="tdm"||mode==="ffa"?[15,25,40]:','  var opts=mode==="duel"?[ckEven(L&&L.target)]:mode==="tdm"||mode==="ffa"?[15,25,40]:')
+rep('    mode==="ffa"?"Kills to win":','    mode==="ffa"||mode==="duel"?"Kills to win":')
+rep('  L.target=modeDef(L.mode).target;','  L.target=modeDef(L.mode).target||(L.mode==="duel"?ckEven(settings.duelKills||20):isPlantModeFor(L.mode)?(L.mode==="comp"?13:L.mode==="rush"?4:6):25);')
+rep('      host:p.host,agent:p.agent||null,','      host:p.host,bot:p.bot||0,agent:p.agent||null,')
+rep('function hostStartFromLobby(){\n  if(G.role!=="host") return;\n  applyLobbyVotes();\n','function hostStartFromLobby(){\n  if(G.role!=="host") return;\n  applyLobbyVotes(); ckDuelNorm(); L.ckSeat=null;\n  if(L.mode==="duel"){ var dw=ckDuelReady(); if(dw){ setLobbyStatus(dw,true); return; } }\n')
+rep('  if(G.role!=="host"||!H) return;\n  // resync players','  if(G.role!=="host"||!H) return;\n  if(L.mode==="duel"&&ckActive().length<2){ hostBackToLobby(); return; }\n  // resync players')
+rep('  L.players.forEach(function(p){p.ready=p.host;});','  L.players.forEach(function(p){p.ready=p.host||!!p.bot;});')
+rep('  if(L.players.length>=12) return','  var dw=ckDuelFull(); if(dw) return {ok:false,why:dw};\n  if(L.mode==="duel") ckDropBots();\n  if(L.players.length>=12) return')
+rep('    H.players[id]=P; H.order.push(id);\n    systemChat(','    H.players[id]=P; H.order.push(id); ckDuelJoined(id);\n    systemChat(')
+rep('  if(H&&H.players[id]){\n    delete H.players[id];\n    H.order=H.order.filter(function(x){return x!==id});','  if(H&&H.players[id]){\n    var gone=H.players[id]; delete H.players[id];\n    H.order=H.order.filter(function(x){return x!==id}); ckDuelLeft(p,gone);')
+rep('  return {id:id,name:name,team:team,isHost:!!isHost,ready:false,','  var lp=L&&L.players.filter(function(q){return q.id===id;})[0];\n  return {id:id,name:name,team:team,bot:lp&&lp.bot||0,isHost:!!isHost,ready:false,')
+rep('if(P&&!P.isHost){ if(nowMs-','if(P&&!P.isHost&&!P.bot){ if(nowMs-')
+# rules
+rep('  else if(mode==="tdm"||mode==="ffa"||mode==="arms"){','''  else if(mode==="duel"){ H.phase="live"; H.phaseT=0; H.friendlyFire=false; ckNav(MAPS[mapId]);
+    H.order.forEach(function(id){var P=H.players[id]; if(P&&!P.spectator){ P.ai=null; ckDuelGive(P); }});
+    emit({kind:"banner",title:"Duel 1v1",sub:"First to "+target+" kills. A kill gives you a better gun, a death takes one back"}); }
+  else if(mode==="tdm"||mode==="ffa"||mode==="arms"){''')
+rep('  if(H.phase==="warmup"){\n    H.phaseT-=dt;','  if(H.mode==="duel"){ if(H.phase==="live")H.phaseT+=dt; return; }\n  if(H.phase==="warmup"){\n    H.phaseT-=dt;')
+rep('    if(H.mode==="tdm") H.scores[attacker.team]++;','    if(H.mode==="tdm") H.scores[attacker.team]++;\n    if(H.mode==="duel") ckDuelKill(victim,attacker);')
+rep('  if(victim.weapons.primary){\n    H.drops.push','  if(H.mode==="duel") victim.weapons.primary=null;\n  if(victim.weapons.primary){\n    H.drops.push')
+rep('victim.respawnAt=H.time+(H.mode==="arms"?1.5:3);','victim.respawnAt=H.time+(H.mode==="duel"?0.35:H.mode==="arms"?1.5:3);')
+rep('  if(H.mode==="tdm"&&(H.scores.blue>=','  if((H.mode==="tdm"||H.mode==="duel")&&(H.scores.blue>=')
+rep('        if(H.mode==="arms") giveArmsWeapon(P);\n        P.spawnProtectUntil=H.time+2;','        if(H.mode==="arms") giveArmsWeapon(P);\n        P.spawnProtectUntil=H.time+2;\n        if(H.mode==="duel"){ ckDuelSpawn(P); ckDuelGive(P); P.spawnProtectUntil=H.time+1.2; }')
+rep('  safeSystem("host-phase",function(){ hostPhaseTick(dt); });','  safeSystem("host-phase",function(){ hostPhaseTick(dt); });\n  safeSystem("bots",function(){ ckBotTick(dt); });')
+rep('    if(canShoot&&fireHeld) hostFire(P);','    ckDuelTick(P);\n    if(canShoot&&fireHeld) hostFire(P);')
+rep('  if(H.mode==="arms") return {ok:false,why:"Arms Race: weapons come from the ladder"};','  if(H.mode==="arms") return {ok:false,why:"Arms Race: weapons come from the ladder"};\n  if(H.mode==="duel") return {ok:false,why:"Duel: a better gun comes from a kill"};')
+rep('if(ckAll(P)&&H.mode!=="arms"&&','if(ckAll(P)&&H.mode!=="arms"&&H.mode!=="duel"&&')
+rep('if(!ckAll(P)||!P.alive||H.mode==="arms")return;','if(!ckAll(P)||!P.alive||H.mode==="arms"||H.mode==="duel")return;')
+rep('function dropCurrent(P){\n','function dropCurrent(P){\n  if(H.mode==="duel") return;\n')
+# screen
+rep('  else if(G.mode==="arms") note="Arms Race: no buying — climb the ladder.";','  else if(G.mode==="arms") note="Arms Race: no buying — climb the ladder.";\n  else if(G.mode==="duel") note="Duel: no buying. A kill gives you a better gun.";')
+rep('      G.mode==="arms"?"ARMS RACE — CLIMB THE LADDER":','      G.mode==="arms"?"ARMS RACE — CLIMB THE LADDER":\n      G.mode==="duel"?"DUEL · FIRST TO "+snap.target:')
+rep('  $("scoreBlue").textContent=snap.scores.blue;','  ckDuelHud(snap,me);\n  $("scoreBlue").textContent=snap.scores.blue;')
+rep('(G.mode==="tdm"?"Team Deathmatch":','(G.mode==="duel"?"Duel, first to "+G.snap.target:G.mode==="tdm"?"Team Deathmatch":')
+rep('    <div class="sc blue" id="scoreBlue">0</div>','    <div class="sc blue" id="scoreBlue">0</div>',1)
+rep('    case "respawn":\n','    case "duelRank": ckOnRank(ev); break;\n    case "respawn":\n')
+rep('    r.x=lerp(r.x,p.x,k); r.y=lerp(r.y,p.y,k);','    if(Math.abs(r.x-p.x)+Math.abs(r.z-p.z)>6){ r.x=p.x; r.y=r.lastY=p.y; r.z=p.z; r.yaw=p.yaw; r.deathT=0; }\n    r.x=lerp(r.x,p.x,k); r.y=lerp(r.y,p.y,k);')
+i=s.index('<div id="hud"'); i=s.index('>',i)+1; s=s[:i]+'\n  <div id="ckDuelHud" class="hidden" aria-live="off"></div>'+s[i:]
+rep('return !p.spectator}).length+" / 5";','return !p.spectator}).length+(L.mode==="duel"?" / 1":" / 5");')
+rep('Empty — waiting for real players…','Empty, waiting for a player…')

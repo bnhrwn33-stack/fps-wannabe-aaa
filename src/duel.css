@@ -1,0 +1,24 @@
+/* duel 1 v 1 */
+.menuTabs{grid-template-columns:repeat(4,1fr)}
+.menuTabs button{font-size:15px;padding:4px 2px}
+.kRow{display:flex;align-items:center;gap:8px}
+.kRow .btn{min-width:46px;min-height:46px;padding:0;font-size:24px;line-height:1}
+.kRow input[type=number]{width:78px;flex:none;text-align:center;font-size:22px;font-weight:700;padding:6px 4px;min-height:46px;-moz-appearance:textfield}
+.kRow input[type=number]::-webkit-inner-spin-button{display:none}
+.kRow input[type=range]{flex:1;min-width:60px;accent-color:var(--red)}
+.kQuick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kQuick button{flex:1 1 52px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:rgba(8,14,22,.8);color:var(--ink);font-weight:700;font-size:15px}
+.kQuick button:hover:not(:disabled){border-color:var(--line2)}.kQuick button.sel{border-color:var(--red);background:#3a1a22}.kQuick button:disabled{opacity:.55}
+.botRooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.botRooms button{padding:0 0 9px;border:2px solid var(--line);border-radius:7px;background:rgba(8,14,22,.85);overflow:hidden;color:var(--ink);text-align:left}
+.botRooms button:hover{border-color:var(--red)}
+.botRooms img{width:100%;height:54px;object-fit:cover;display:block}
+.botRooms span{display:block;padding:0 9px}.botRooms .bn{font-weight:700;font-size:15.5px;margin-top:7px}.botRooms .bt{color:#b4bfce;font-size:12.5px;line-height:1.3}
+.ckDuelBox{margin-top:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:8px;background:rgba(8,14,22,.6)}
+.ckDuelBox label.f{margin-top:0}#ckDuelSeat{margin-top:12px;font-size:15px;color:#dde4ee}#ckDuelSeat .kQuick button{flex:0 1 120px}
+#lobby.ckDuel .pickRow>div:first-child,#lobby.ckDuel #agentPickWrap,#lobby.ckDuel details.adv{display:none!important}
+#hud.ckDuel #moneyNum,#hud.ckDuel #armorLine{visibility:hidden}
+#ckDuelHud{position:absolute;top:84px;left:50%;transform:translateX(-50%);text-align:center;font-size:15px;color:#e8edf4;text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
+#ckDuelHud i{font-style:normal;color:#b9c4d2;margin-left:6px}#ckDuelHud .foe{font-size:13.5px;color:#cbd4df;margin-top:2px}
+#ckDuelHud .rk{display:inline-block;margin-top:8px;padding:5px 14px;border-radius:6px;font-weight:700;font-size:18px;background:rgba(10,16,24,.8)}#ckDuelHud .rk.up{color:#6ff0a6}#ckDuelHud .rk.down{color:#ff9a8a}
+@media(max-width:480px){.botRooms img{height:44px}.kRow input[type=range]{display:none}.menuTabs button{font-size:13.5px}}

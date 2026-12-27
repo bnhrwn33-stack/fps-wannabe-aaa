@@ -10,7 +10,7 @@ weapons and gloves, and a simpler menu.
 * `src/env3d.js`, `src/env_patch.py` – walls, crates and ground on all five maps (textures from `tools/map_textures.py`).
 * `src/ui.py`, `src/ui.css`, `src/menu.html` – the menu.
 * `src/arsenal3d.js` – six extra weapons, fists, weapon skins, palms, trees and bushes.
-* `src/play.js` – firing, reloading, knife and fist animation, camera views (key P), peeking around walls (hold J / K, Siege Q / E),  a core bomb in the middle of every map (hold E for 10 seconds, Agents rules), practice targets, skins screen.
+* `src/play.js` – firing, reloading, knife and fist animation, camera views (key P), peeking around walls (hold J / K, Siege Q / E),  a core bomb in the middle of every map (hold E for 10 seconds, Agents rules), a 1v1 duel with a gun ladder (even kill target up to 100, instant return) and bots of three levels, practice targets, skins screen.
 * `src/perf3d.js` – speed: merged map pieces, lighter lighting on built-in graphics, memory cleanup.
 * `src/net.js` – rooms between computers. Players meet through a public MQTT message server (traffic is encrypted with a key made
   from the room code), then switch to a direct WebRTC connection when the networks allow it. PeerJS is the backup way in.
