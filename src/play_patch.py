@@ -222,3 +222,36 @@ i0=s.index('    spawnMovingTracer(new THREE.Vector3(eye.x+Math.cos(G.yaw)*0.22')
 s=s[:i0]+'    ckShotFx(G.myId,me.weapon,{x:eye.x+Math.cos(G.yaw)*0.22,y:eye.y-0.14,z:eye.z-Math.sin(G.yaw)*0.22},dir,def.vel,true);'+s[i1:]
 rep('if(!ckReady)return; ckPerf(now); renderer.render(','if(!ckReady)return; ckPerf(now); ckFxDraw(now); renderer.render(')
 rep('var n=++ckReadyN; ckReady=false;','ckFxInit(); var n=++ckReadyN; ckReady=false;')
+# --- the purple orb is now a bomb: hold E for ten seconds before the other players do
+s=s.replace('/* ---------- effects: tracers, impacts',rd('bomb3d.js')+'\n/* ---------- effects: tracers, impacts',1)
+i0=s.index('  /* ult orbs: core + rings + glow */'); i1=s.index('  /* doors: framed, hinge-correct',i0); s=s[:i0]+'  ckSyncBomb(snap,now);\n'+s[i1:]
+rep('(ruleset==="val"?(map.orbs||[]):[]).map(','(ruleset==="val"?ckBombAt(mapId):[]).map(')
+i0=s.index('      else if(H.ruleset==="val"&&H.mode!=="solo"&&P.agent&&'); i1=s.index('      } else if(H.mode==="solo"&&H.drill==="defuse"',i0); s=s[:i0]+'      else if(H.mode==="solo"&&H.drill==="defuse"'+s[i1+len('      } else if(H.mode==="solo"&&H.drill==="defuse"'):]
+rep('    if(!useHeld||!want){\n','    if(!want) want=ckBombWant(P);\n    if(!useHeld||!want){\n')
+rep('  if(H.phase!=="live"&&H.mode!=="solo") return;\n  H.order.forEach(function(id){\n    var P=H.players[id]; if(!P||!P.alive) return;\n    var useHeld','  if(H.phase!=="live"&&H.mode!=="solo") return;\n  ckBombBack();\n  H.order.forEach(function(id){\n    var P=H.players[id]; if(!P||!P.alive) return;\n    var useHeld')
+rep('(want==="defuse"?defuseTime(P):1.2);','(want==="defuse"?defuseTime(P):CK_HOLD);')
+rep('      if(want==="plant") emit(','      if(want.indexOf("orb:")===0) ckBombStart(P);\n      if(want==="plant") emit(')
+i0=s.index('        if(orb&&!orb.taken&&P.agent&&P.ultPoints<'); i1=s.index('\n      }\n    }\n  });\n}',i0); s=s[:i0]+'        if(orb&&!orb.taken) ckDetonate(P,orb);'+s[i1:]
+rep('function simulateMove(s,input,dt,map,speedMul,frozen){','function simulateMove(s,input,dt,map,speedMul,frozen){ var q=simulateMove0(s,input,dt,map,speedMul,frozen); ckBombPush(s,map); return q; }\nfunction simulateMove0(s,input,dt,map,speedMul,frozen){')
+rep('    case "orbTaken":','''    case "coreHold": if(ev.id===G.myId)break; { var foe=me&&(ev.team!==me.team||G.mode==="ffa"||G.mode==="arms"); toast((foe?"STOP "+ev.by+"! ":ev.by+": ")+"detonating the bomb"); showSubtitle("["+ev.by+" is detonating the bomb]"); } break;
+    case "coreBoom": { var cp=new THREE.Vector3(ev.x,0.8,ev.z); ckBlast(cp,1.7); SFX.boom(Math.max(0.45,soundVolAt(ev.x,ev.z,90))); ckHole(new THREE.Vector3(ev.x,0.02,ev.z),{n:new THREE.Vector3(0,1,0)},11,3.4,[0.02,0.018,0.015]); if(!modeDef(G.mode).plant)centerBanner(ev.id===G.myId?"BOMB DETONATED":ev.by+" DETONATED THE BOMB",G.mode==="tdm"||G.mode==="ffa"?"+3 points":"",2200,ev.id===G.myId||(me&&ev.team===me.team&&G.mode==="tdm")?"win":"loss"); break; }
+    case "orbTaken":''')
+rep('''  if(snap.ruleset==="val"&&G.pred&&me.ultPoints<me.ultCost&&(snap.orbs||[]).some(function(o){
+    return !o.taken&&dist2d(G.pred.x,G.pred.z,o.x,o.z)<2;})) return true;''','''  if(G.pred&&(snap.orbs||[]).some(function(o){ return !o.taken&&dist2d(G.pred.x,G.pred.z,o.x,o.z)<CK_REACH+0.1;})) return true;''')
+rep('''  var orbNear=snap.ruleset==="val"&&G.pred&&(snap.orbs||[]).some(function(o){
+    return !o.taken&&dist2d(G.pred.x,G.pred.z,o.x,o.z)<2;});''','''  var orbNear=me.alive&&!me.channel&&(snap.phase==="live"||G.mode==="solo")&&G.pred&&(snap.orbs||[]).some(function(o){
+    return !o.taken&&dist2d(G.pred.x,G.pred.z,o.x,o.z)<CK_REACH;});''')
+rep('''    setHTML(promptEl,icon("orb")+"<span>"+
+      (me.ultPoints>=me.ultCost?"Ult full — orb stays":
+       "Hold "+(isTouch?"USE":keyLabel(bindCode("use")))+" — Claim orb (+1 ult)")+"</span>");''','''    setHTML(promptEl,icon("bomb")+"<span>Hold "+(isTouch?"USE":keyLabel(bindCode("use")))+" for 10 seconds — Detonate the bomb</span>");''')
+rep('me.channel.kind==="defuse"?"Defusing":"Claiming orb";','me.channel.kind==="defuse"?"Defusing":"Detonating · "+(CK_HOLD*(1-(me.channel.progress||0))).toFixed(1)+" s";')
+rep('  } else cw.classList.add("hidden");\n  var vb=','  } else if(me.alive&&ckDrain>0.01&&ckHoldK>0){ $("channelLbl").textContent="Cancelled"; $("channelFill").style.width=Math.round(ckDrain*100)+"%"; }\n  else cw.classList.add("hidden");\n  var vb=')
+rep('g.fillStyle="rgba(155,92,255,0.35)";','g.fillStyle=ckDrain>0?"rgba(255,70,40,0.55)":"rgba(155,92,255,0.35)";')
+rep('  safeSystem("viewmodel",function(){\n','  safeSystem("bomb-view",function(){ ckBombView(dt,now); if(G.snap)ckBombPose(G.snap,dt); });\n  safeSystem("viewmodel",function(){\n')
+rep('viewmodel.visible=!!(me2&&me2.alive&&','viewmodel.visible=!!(ckHoldK<0.35&&me2&&me2.alive&&')
+rep('function spawnExplosion(pos,scale){\n','function spawnExplosion(pos,scale){ ckBlast(pos,(scale||1)*0.85); }\nfunction spawnExplosionOld(pos,scale){\n')
+rep('<span>Orbs (Valorant)</span>','<span>Bomb in the middle (Agents)</span>')
+i0=s.index('<span>Hold <span class="kbd">E</span> on a purple orb'); i1=s.index('</span></div>',i0) if '</span></div>' in s[i0:i0+260] else s.index('Siege Rules.</span>',i0)+len('Siege Rules.')
+s=s[:i0]+'<span>Hold <span class="kbd">E</span> for 10 seconds without stopping to blow it up before the others do. You cannot shoot while holding; let go to cancel, and the timer goes back to the start. It wins the round, or gives 3 points in deathmatch'+s[i1:]
+rep('    cw.classList.remove("hidden");\n    $("channelLbl")','    cw.classList.remove("hidden"); cw.classList.toggle("ckHold",/^orb:/.test(me.channel.kind));\n    $("channelLbl")')
+rep('#channelBar{height:11px;','#channelWrap.ckHold{bottom:auto;top:15%}\n#channelBar{height:11px;')
