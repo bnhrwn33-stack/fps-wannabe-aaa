@@ -321,3 +321,44 @@ rep('    r.x=lerp(r.x,p.x,k); r.y=lerp(r.y,p.y,k);','    if(Math.abs(r.x-p.x)+Ma
 i=s.index('<div id="hud"'); i=s.index('>',i)+1; s=s[:i]+'\n  <div id="ckDuelHud" class="hidden" aria-live="off"></div>'+s[i:]
 rep('return !p.spectator}).length+" / 5";','return !p.spectator}).length+(L.mode==="duel"?" / 1":" / 5");')
 rep('Empty — waiting for real players…','Empty, waiting for a player…')
+# --- smooth picture
+rep('function buildViewmodel(weaponId){\n  if(viewmodel)viewmodel.children.forEach(ckTrash);\n',rd('smooth.js')+'function buildViewmodelNew(weaponId){\n')
+rep('vmParts=model.userData.parts||{}; var vq=vmParts; if(ckVmOld)ckVmOld.forEach(function(q){(q.userData.ckBaked||[]).forEach(function(b){b.dispose();});});','vmParts=model.userData.parts||{}; var vq=vmParts;')
+rep('if(!camera.parent)ckEach(camera,g,t);','if(!camera.parent)ckEach(camera,g,t); ckVmKeep(g,t);')
+rep('    var model=buildWeaponModel(w,{finish:ctx.agentCol,world:true,skin:skin}),p=','    var model=ckGunFor(w,ctx.agentCol,skin),p=')
+rep('    model.traverse(function(o){ if(o.isMesh)o.castShadow=ck_hq(); });\n    gun.add(model);','    gun.add(model);')
+rep('  setTimeout(function(){ try{ renderer.compileAsync(scene,camera).then(end,end); }catch(e){ end(); } },30); setTimeout(end,15000);','''  var alive=function(){ return n===ckReadyN&&!ckReady; };
+  function go(clean){ var fin=function(){ if(clean)clean(alive()); clean=null; end(); }; try{ renderer.compileAsync(scene,camera).then(fin,fin); }catch(e){ fin(); } if(clean)setTimeout(function(){ if(clean){ clean(false); clean=null; } },19500); }
+  setTimeout(function(){ if(done)ckWarm(alive,go); else go(null); },30); setTimeout(end,done?20000:15000);''')
+# input numbers
+rep('''    inputAcc+=ckSimDt;
+    if(inputAcc>=1/30){
+      inputAcc=0;
+      netSendToHost({t:"input",mx:input.mx,mz:input.mz,yaw:input.yaw,pitch:input.pitch,btn:input.btn,ping:G.ping,throwPower:throwPowerNow()});
+    }
+''','    ckViewOut(); ckSendInput(input);\n')
+rep('''      for(var sn=Math.max(1,Math.ceil(ckSimDt/0.034)),si=0;si<sn;si++)simulateMove(G.pred,input,ckSimDt/sn,MAPS[G.mapId],def.speed||1,
+        frozen||''','''      ckPredict(input,def.speed||1,
+        frozen||''')
+rep('      if(msg.ping!=null) P.ping=msg.ping;','      if(msg.ping!=null) P.ping=msg.ping;\n      if(msg.n){ P.ckN=msg.n; P.ckNT=H.time; }')
+rep('  return {id:P.id,name:P.name,team:P.team,x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),','  return {id:P.id,name:P.name,team:P.team,ackN:P.ckN||0,ackA:P.ckN?+(H.time-P.ckNT).toFixed(3):0,x:+P.x.toFixed(3),y:+P.y.toFixed(3),z:+P.z.toFixed(3),')
+i0=s.index('    else if(!me.alive||d>1.4){ G.pred.x=me.x;'); i1=s.index('G.pred.y+=dy*0.5; }',i0)+len('G.pred.y+=dy*0.5; }'); s=s[:i0]+'    else ckReconcile(me);'+s[i1:]
+rep('  G.mapId=snap.mapId; G.mode=snap.mode;\n  var me=null;','  ckSnapCame(); G.mapId=snap.mapId; G.mode=snap.mode;\n  var me=null;')
+rep('if(me&&G.pred&&!G.predInit){ G.pred.x=me.x;','if(me&&G.pred&&!G.predInit){ ckResetView(); G.pred.x=me.x;')
+# host: what a long pause skipped is a glide
+rep('      G.pred.x=myP.x;G.pred.y=myP.y;G.pred.z=myP.z;\n','      var ox=G.pred.x,oy=G.pred.y,oz=G.pred.z; G.pred.x=myP.x;G.pred.y=myP.y;G.pred.z=myP.z; if(ckGuests())ckLeap(ox,oy,oz);\n')
+rep('  /* world entity sync */\n  if(G.snap){','  ckViewIn(dt);\n  /* world entity sync */\n  if(G.snap){')
+rep('  safeSystem("render",function(){ ckRender(now); });','  ckViewOut();\n  safeSystem("render",function(){ ckRender(now); });')
+rep('    r.x=lerp(r.x,p.x,k); r.y=lerp(r.y,p.y,k); r.z=lerp(r.z,p.z,k);','    ckMoveRemote(r,p);')
+# mouse
+rep('  if(G.locked){\n    if(G.wheel)','  if(G.locked){\n    if(!ckMouseOk(e))return;\n    if(G.wheel)')
+# death and return
+rep('        G.deadInfo={killer:ev.killer,weapon:ev.weapon,head:ev.head};','        G.deadInfo={killer:ev.killer,weapon:ev.weapon,head:ev.head};\n        if(G.mode==="duel"){ ckDeathShade(true); centerBanner(ev.killer?"Killed by "+ev.killer:"You died","You are back in a new place",1300,"lose"); }')
+rep('      G.yaw=ev.yaw; G.pitch=0; G.deadInfo=null; G.predInit=false;','      G.yaw=ev.yaw; G.pitch=0; G.deadInfo=null; G.predInit=false; ckResetView(); ckDeathShade(false);')
+rep('  <div id="ckDuelHud"','  <div id="ckShade" aria-hidden="true" style="position:absolute;inset:0;background:#05080c;opacity:0;pointer-events:none"></div>\n  <div id="ckDuelHud"')
+rep('  $("killfeed").innerHTML=""; $("chatLog").innerHTML="";','  $("killfeed").innerHTML=""; $("chatLog").innerHTML=""; ckResetView(); ckDeathShade(false);')
+# a fallen soldier sinks into the ground; making him see-through forced the graphics card to prepare new materials in the middle of the fight
+rep('''    if(fade<1||r.faded){
+      r.faded=fade<1;
+      for(var mk in s.mats){ s.mats[mk].transparent=fade<1; s.mats[mk].opacity=fade; }
+    }''','''    if(fade<1)s.group.position.y-=(1-fade)*0.6;''')

@@ -150,8 +150,10 @@ function ckKeepAlive(){
   }catch(e){}
 }
 function ckHostRun(dt){
-  hostAcc+=dt; var step=1/60,guard=0; while(hostAcc>=step&&guard<30){ hostTick(step); hostAcc-=step; guard++; } if(guard>=30)hostAcc=0;
-  flushHostEvents(); snapAcc+=dt;
+  if(!ckReady&&G.screen==="game"&&!document.hidden)dt=0; /* nobody gets shot during the loading screen */
+  var sim=ckGuests()?dt:Math.min(dt,0.07); /* alone or with a bot: after a pause the game goes on from the same place */
+  hostAcc+=sim; var step=1/60,guard=0; while(hostAcc>=step&&guard<30){ for(var i=0;i<H.order.length;i++){ var q=H.players[H.order[i]]; if(q)q.ckP={x:q.x,y:q.y,z:q.z}; } hostTick(step); hostAcc-=step; guard++; } if(guard>=30)hostAcc=0;
+  flushHostEvents(); snapAcc+=dt||0.017;
   if(snapAcc>=0.05){ snapAcc=snapAcc>0.1?0:snapAcc-0.05; G.snap=makeSnapshot(); onSnapshot(G.snap); if(G.role==="host")ckSendSnap(G.snap); }
 }
 function ckInviteLink(){ return location.origin==="null"||location.protocol==="file:"?"":location.origin+location.pathname+"?room="+G.code; }
