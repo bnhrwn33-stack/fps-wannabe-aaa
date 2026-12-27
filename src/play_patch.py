@@ -328,7 +328,7 @@ rep('if(!camera.parent)ckEach(camera,g,t);','if(!camera.parent)ckEach(camera,g,t
 rep('    var model=buildWeaponModel(w,{finish:ctx.agentCol,world:true,skin:skin}),p=','    var model=ckGunFor(w,ctx.agentCol,skin),p=')
 rep('    model.traverse(function(o){ if(o.isMesh)o.castShadow=ck_hq(); });\n    gun.add(model);','    gun.add(model);')
 rep('  setTimeout(function(){ try{ renderer.compileAsync(scene,camera).then(end,end); }catch(e){ end(); } },30); setTimeout(end,15000);','''  var alive=function(){ return n===ckReadyN&&!ckReady; };
-  function go(clean){ var fin=function(){ if(clean)clean(alive()); clean=null; end(); }; try{ renderer.compileAsync(scene,camera).then(fin,fin); }catch(e){ fin(); } if(clean)setTimeout(function(){ if(clean){ clean(false); clean=null; } },19500); }
+  function go(clean){ var fin=function(){ if(clean)clean(alive()); else if(done&&alive())ckDrawAll(); clean=null; end(); }; try{ renderer.compileAsync(scene,camera).then(fin,fin); }catch(e){ fin(); } if(clean)setTimeout(function(){ if(clean){ clean(false); clean=null; } },19500); }
   setTimeout(function(){ if(done)ckWarm(alive,go); else go(null); },30); setTimeout(end,done?20000:15000);''')
 # input numbers
 rep('''    inputAcc+=ckSimDt;
@@ -362,3 +362,7 @@ rep('''    if(fade<1||r.faded){
       r.faded=fade<1;
       for(var mk in s.mats){ s.mats[mk].transparent=fade<1; s.mats[mk].opacity=fade; }
     }''','''    if(fade<1)s.group.position.y-=(1-fade)*0.6;''')
+# after a round everybody can keep walking, and the wait before the next round is shorter
+rep('H.phase==="matchEnd"||H.phase==="roundEnd"||H.phase==="paused"||!!P.channel);','H.phase==="matchEnd"||H.phase==="paused"||!!P.channel);')
+rep('H.phase="roundEnd"; H.phaseT=6;','H.phase="roundEnd"; H.phaseT=4;')
+rep('  if(H.mode==="rush") H.phaseT=12;\n','  if(H.mode==="rush") H.phaseT=12;\n  if(!first&&H.phase==="buy")H.phaseT=Math.min(H.phaseT,10);\n')

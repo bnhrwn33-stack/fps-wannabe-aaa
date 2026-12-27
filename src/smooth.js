@@ -30,7 +30,7 @@ function ckWarm(alive,done){
     if(i<ids.length){ $("ckLoad").querySelector("b").textContent="Preparing weapons "+Math.round(i/ids.length*100)+"%"; setTimeout(step,0); return; }
     buildViewmodel(keep); ckWarmed=key; var box=new THREE.Group(); ids.forEach(function(id){ var m=ckVm[id]; if(m&&m.vm!==viewmodel)box.add(m.vm); });
     ids.forEach(function(id){ var m=ckGunFor(id,0x888888,"standard"); m.position.set(0,0,-3); box.add(m); }); camera.add(box);
-    done(function(draw){ if(draw)try{ box.traverse(function(o){ if(o.isMesh)o.frustumCulled=false; }); renderer.render(scene,camera); }catch(e){} box.traverse(function(o){ if(o.isMesh)o.frustumCulled=true; }); camera.remove(box); while(box.children.length)box.remove(box.children[0]); });
+    done(function(draw){ if(draw)try{ ckDrawAll(); }catch(e){} camera.remove(box); while(box.children.length)box.remove(box.children[0]); });
   })();
 }
 /* --- the eye: between two calculation steps, and gliding over every correction --- */
@@ -86,3 +86,16 @@ var ckMA=8,ckMT=0;
 function ckMouseOk(e){ var m=Math.abs(e.movementX)+Math.abs(e.movementY),n=performance.now(),gap=n-ckMT; ckMT=n; if(m>260&&m>ckMA*12&&gap<120)return false; ckMA=lerp(ckMA,Math.min(m,200),0.2); return true; }
 /* duel: the return after a death is clearly seen as a return, not as a jump */
 function ckDeathShade(on){ var e=$("ckShade"); e.style.transition=on?"opacity .1s":"opacity .4s"; e.style.opacity=on?0.8:0; }
+/* the loading screen draws everything once (the whole map, soldiers, fire, smoke, bullet holes, casings), so the first shot and the first kill have nothing left to load */
+function ckDrawAll(){
+  var back=[],cs=null,geo=[],img;
+  try{
+    if(G.snap)syncRemoteModels(G.snap,0.016);
+    if(ckFxS)[ckFxS.hole,ckFxS.soft,ckFxS.add].forEach(function(m){ geo.push([m,m.visible]); m.visible=true; m.geometry.setDrawRange(0,6); });
+    if(ckCase||(vmParts&&vmParts.slide)){ var n=effects.length; ckCasing(new THREE.Vector3(),new THREE.Vector3(1,0,0)); if(effects.length>n){ cs=effects.pop().obj; } }
+    scene.traverse(function(o){ if(o.isSkinnedMesh&&!o.boundingSphere)o.computeBoundingSphere(); if(o.frustumCulled&&(o.isMesh||o.isSprite)){ back.push(o); o.frustumCulled=false; } });
+    renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera);
+    var gl=renderer.getContext(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4)); /* wait until the card has really finished */
+  }catch(e){}
+  back.forEach(function(o){ o.frustumCulled=true; }); geo.forEach(function(q){ q[0].geometry.setDrawRange(0,0); q[0].visible=q[1]; }); if(cs)scene.remove(cs);
+}
