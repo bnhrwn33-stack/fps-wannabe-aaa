@@ -194,3 +194,31 @@ rep('$("keyHelp").classList.toggle("hidden",mode!=="solo");','$("keyHelp").class
 rep('<span><span class="kbd">B</span></span><span>Buy menu (buy zone / buy phase)</span>','<span><span class="kbd">J</span> / <span class="kbd">K</span> hold</span><span>Peek left / right around a wall (Siege Rules: Q / E). Change the keys in Settings</span>\n      <span><span class="kbd">B</span></span><span>Buy menu (buy zone / buy phase)</span>')
 rep('  <button class="tbtn" id="tAbil"','  <button class="tbtn" id="tPeekL" aria-label="Peek left" style="right:200px;top:66px;width:52px;height:52px">&#9664;</button>\n  <button class="tbtn" id="tPeekR" aria-label="Peek right" style="right:140px;top:66px;width:52px;height:52px">&#9654;</button>\n  <button class="tbtn" id="tAbil"')
 rep('  bindBtn("tAim",function(){touchAim=!touchAim});','  bindBtn("tAim",function(){touchAim=!touchAim});\n  bindBtn("tPeekL",function(){touchPeek=-1},function(){touchPeek=0}); bindBtn("tPeekR",function(){touchPeek=1},function(){touchPeek=0});')
+# --- pistol reload with hands; every reload lasts exactly as long as the weapon says
+rep('vq.spin,vq.arrow].filter(Boolean);','vq.spin,vq.arrow,vq.pmag].filter(Boolean); vq.relRoot=model; vmReloadT=0; ckRelU=0;')
+rep('    vmReloadT=Math.max(0,vmReloadT-dt*0.55);','    vmReloadT=Math.max(0,vmReloadT-dt/ckRelLen);')
+rep('    case "reload": SFX.reload(); vmReloadT=1; break;','    case "reload": vmReloadT=1; ckRelLen=ev.len||WEAPONS[ev.weapon].reload; ckReloadSound(ev.weapon); break;\n    case "arsenal": toast(ev.text); break;')
+rep('  emit({kind:"reload",to:P.id,weapon:w.id});','  emit({kind:"reload",to:P.id,weapon:w.id,len:P.reloadEnd-H.time});')
+rep('var viewmodel=null, vmParts={},','var ckRelLen=1.8,viewmodel=null, vmParts={},')
+rep('-Math.sin(vmReloadT*Math.PI)*0.13-vmEquipT','-(vmParts.pmag?0:Math.sin(vmReloadT*Math.PI)*0.13)-vmEquipT')
+rep('viewmodel.rotation.x=vmKick*0.15+Math.sin(vmReloadT*Math.PI)*0.62','viewmodel.rotation.x=vmKick*0.15+(vmParts.pmag?0:Math.sin(vmReloadT*Math.PI)*0.62)')
+# --- levi_drop has every gun
+rep('    var P=H.players[id]; if(!P) return;\n    if(P.reloadEnd&&','    var P=H.players[id]; if(!P) return; ckKeepFull(P);\n    if(P.reloadEnd&&')
+rep('function canBuy(P){\n','function canBuy(P){\n  if(ckAll(P)&&H.mode!=="arms"&&H.phase!=="matchEnd") return {ok:true};\n')
+rep('case "requestDrop": case "useTap":','case "requestDrop": case "arsenal": case "useTap":')
+rep('    case "skin": P.skin=','    case "arsenal": ckArsenal(P,msg.dir); break;\n    case "skin": P.skin=')
+rep('peekL:"KeyJ",peekR:"KeyK",','peekL:"KeyJ",peekR:"KeyK",gunNext:"Period",gunPrev:"Comma",')
+rep('var BIND_LABELS={','var BIND_LABELS={gunNext:"Next gun (levi_drop)",gunPrev:"Previous gun (levi_drop)",')
+rep('  else if(e.code===B.camera) ckNextView();','  else if(e.code===B.camera) ckNextView();\n  else if((e.code===B.gunNext||e.code===B.gunPrev)&&/^levi_drop( \\(|$)/i.test((G.mySnap&&G.mySnap.name)||settings.name)) sendAction({t:"arsenal",dir:e.code===B.gunNext?1:-1});')
+# --- realistic fire, smoke, tracers, casings and bullet holes
+i0=s.index('function buildMuzzleFlash(){'); i1=s.index('\n}\n',i0)+3; s=s[:i0]+'function buildMuzzleFlash(){ return new THREE.Group(); }\n'+s[i1:]
+rep('var effects=[]; // {obj','/*FX*/\nvar effects=[]; // {obj'); s=s.replace('/*FX*/',rd('fx3d.js'),1)
+rep('function spawnImpact(pos,color,material){\n','function spawnImpact(pos,color,material){\n  if(color==null&&material!=="glass"){ ckImpact(pos,material); return; }\n')
+rep('function spawnShell(pos,right,up){\n','function spawnShell(pos,right,up){ ckCasing(pos,right); }\nfunction spawnShellOld(pos,right,up){\n')
+rep('''        spawnMovingTracer(new THREE.Vector3(ev.from.x,ev.from.y,ev.from.z),
+          ev.dir,ev.vel||600);
+        spawnMuzzle(new THREE.Vector3(ev.from.x,ev.from.y,ev.from.z));''','        ckShotFx(ev.shooter,ev.weapon,ev.from,ev.dir,ev.vel,mine);')
+i0=s.index('    spawnMovingTracer(new THREE.Vector3(eye.x+Math.cos(G.yaw)*0.22'); i1=s.index('eye.z+dir.z*0.6));',i0)+len('eye.z+dir.z*0.6));')
+s=s[:i0]+'    ckShotFx(G.myId,me.weapon,{x:eye.x+Math.cos(G.yaw)*0.22,y:eye.y-0.14,z:eye.z-Math.sin(G.yaw)*0.22},dir,def.vel,true);'+s[i1:]
+rep('if(!ckReady)return; ckPerf(now); renderer.render(','if(!ckReady)return; ckPerf(now); ckFxDraw(now); renderer.render(')
+rep('var n=++ckReadyN; ckReady=false;','ckFxInit(); var n=++ckReadyN; ckReady=false;')

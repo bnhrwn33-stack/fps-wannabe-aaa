@@ -24,19 +24,65 @@ function ckAnimate(dt,now){
     return;
   }
   var me=G.mySnap,empty=me&&WEAPONS[me.weapon]&&me.weapon===vmWeaponId&&me.ammo<=0,t=ckShot;
-  if(P.slide){ /* back in 35 ms, short stop, spring returns; stays open on an empty magazine */
+  ckRelEnd+=dt; if(vmReloadT>0)ckRelEnd=0; if(vmReloadT<=0&&ckRelEnd<0.5)empty=false;
+  if(P.pmag){ if(vmReloadT>0){ ckRelU=1-vmReloadT; P.slide.position.z=P.slideZ+ckPistolReload(P,ckRelU,ckRelEmpty)*0.042; }
+    else if(ckLastR>0||ckRelU>0){ ckRelU=0; ckPistolReload(P,0,false); } }
+  if(P.slide&&!(P.pmag&&vmReloadT>0)){ /* back in 35 ms, short stop, spring returns; stays open on an empty magazine */
     var bk=t<0.035?t/0.035:t<0.055?1:t<0.15?1-Math.pow((t-0.055)/0.095,1.6):0; if(empty&&t>0.03)bk=vmReloadT>0&&vmReloadT<0.16?vmReloadT/0.16:0.86; if(vmReloadT>0&&vmReloadT<0.16&&!empty)bk=Math.max(bk,vmReloadT/0.16);
     if(t<dt*1.01)bk=1; P.slide.position.z=P.slideZ+bk*0.042; }
   if(P.slide||P.hammer){ var fl=t<0.05?t/0.05:Math.exp(-(t-0.05)*15)*Math.cos((t-0.05)*24); if(t<0.6)viewmodel.rotation.x+=(P.hammer?0.24:0.13)*fl; }
   if(P.carrier){ var c=t<0.022?1:t<0.075?1-(t-0.022)/0.053:0; if(vmReloadT>0&&vmReloadT<0.2)c=Math.max(c,Math.sin(vmReloadT/0.2*Math.PI)); P.carrier.position.z=P.carrierZ+c*0.034; if(P.charge)P.charge.position.z=P.chargeZ+(vmReloadT>0&&vmReloadT<0.2?Math.sin(vmReloadT/0.2*Math.PI)*0.06:0); }
   if(P.magUp&&P.mag){ var mq=clamp(P.magY-P.mag.position.y,0,0.17)/0.17; P.mag.position.y=P.magY+mq*0.13; P.mag.position.z=-0.06+mq*0.1; P.mag.rotation.x=-mq*0.4; }
   if(P.cyl){ if(ckLastR<=0&&vmReloadT>0)ckCylT=Math.round(ckCylT); ckCylA=lerp(ckCylA,ckCylT,1-Math.exp(-24*dt)); var op=vmReloadT>0?Math.sin(clamp(vmReloadT*1.15,0,1)*Math.PI):0,o2=clamp(op*1.8,0,1); P.cyl.rotation.z=-ckCylA*1.0472-(vmReloadT>0?(1-vmReloadT)*7*o2:0); P.cyl.position.x=-0.05*o2; P.cyl.position.y=P.cylY-0.018*o2; P.hammer.rotation.x=t<0.04?0:t<0.3?Math.sin((t-0.04)/0.26*Math.PI)*0.75:0; viewmodel.rotation.z-=0.5*o2; }
+  if(P.cyl&&P.supportHand)ckRelHand(P.supportHand,ckKeys(CK_RH_CYL,vmReloadT>0?1-vmReloadT:0));
   if(P.breakBar){ var bo=vmReloadT>0?clamp(Math.sin(vmReloadT*Math.PI)*1.7,0,1):0; P.breakBar.rotation.x=-bo*0.62; viewmodel.rotation.z+=bo*0.12; }
   if(P.strings){ var dr=empty&&vmReloadT<=0?0:vmReloadT>0?clamp((1-vmReloadT)*1.7-0.2,0,1):1; if(t<0.03)dr=0; ckString(P,dr); P.arrow.visible=dr>0.98; }
   if(P.spin){ var fire=t<0.14; ckSpinV=lerp(ckSpinV,fire?34:0,1-Math.exp(-(fire?9:2.2)*dt)); P.spin.rotation.z+=ckSpinV*dt; if(fire){ viewmodel.position.x+=(Math.random()-0.5)*0.004; viewmodel.position.y+=(Math.random()-0.5)*0.004; } }
   if(P.bolt&&!P.semiAuto&&vmPumpT>0&&vmReloadT<=0){ var bc=Math.sin(clamp((1-vmPumpT)*1.15-0.12,0,1)*Math.PI); P.bolt.position.z=P.boltZ+bc*0.075; P.bolt.rotation.z=Math.min(1,bc*2)*0.8; viewmodel.rotation.z-=bc*0.07; }
   if(P.flash&&P.noFlash)P.flash.visible=false; ckLastR=vmReloadT;
 }
+/* ---------- pistol reload with both hands ----------
+   everything follows u: 0 = start, 1 = done, so it always takes exactly the time of the weapon.
+   hand: [u, x,y,z, turn x,y,z] added to the two-handed grip; mag: [u, how far below its place along the grip] */
+var CK_RH=[[0,0,0,0,0,0,0],[0.08,-0.02,-0.015,0.01,0,0,0.1],[0.2,-0.09,-0.24,0.08,0.3,0,0.25],[0.32,-0.08,-0.34,0.1,0.3,0,0.2],[0.47,-0.012,-0.2,0.05,0.12,0.05,0.08],[0.56,0.0,-0.082,0.02,0.05,0,0.03],[0.6,0.0,-0.075,0.018,0.05,0,0.03]],
+  CK_RH_TAP=[[0.72,-0.03,-0.05,0.02,0,0,0.12],[0.88,0,0,0,0,0,0],[1,0,0,0,0,0,0]],
+  CK_RH_RACK=[[0.69,-0.09,0.03,-0.01,0,-0.7,-0.3],[0.745,-0.012,0.098,0.0,0,-0.95,-0.45],[0.8,-0.012,0.098,0.042,0,-0.95,-0.45],[0.84,-0.05,0.09,0.07,0,-0.8,-0.4],[0.95,0,0,0,0,0,0],[1,0,0,0,0,0,0]],
+  /* revolver: open the cylinder, fetch rounds, load, close */
+  CK_RH_CYL=[[0,0,0,0,0,0,0],[0.14,-0.05,0.03,-0.03,0,0,0.1],[0.32,-0.08,-0.24,0.05,0.2,0,0.2],[0.5,-0.075,0.03,0.0,0,-0.15,0.05],[0.6,-0.06,0.035,-0.035,0,-0.15,0],[0.68,-0.07,0.03,0.0,0,-0.15,0.05],[0.76,-0.06,0.035,-0.035,0,-0.15,0],[0.88,-0.03,0.03,-0.02,0,0,0],[1,0,0,0,0,0,0]],
+  /* the whole gun: [u, x,y,z, turn x,y,z] */
+  CK_RG=[[0,0,0,0,0,0,0],[0.12,-0.07,0.09,0,0.3,0.14,-0.34],[0.47,-0.075,0.1,0,0.34,0.16,-0.38],[0.555,-0.075,0.1,0,0.34,0.16,-0.38],[0.585,-0.075,0.118,0,0.38,0.16,-0.36],[0.69,-0.06,0.03,-0.06,0.14,0.16,-0.1],[0.8,-0.06,0.025,-0.045,0.12,0.16,-0.08],[0.83,-0.06,0.025,-0.075,0.06,0.16,-0.08],[1,0,0,0,0,0,0]];
+var CK_AX={y:-0.966,z:0.258},CK_HC=null,ckRelEmpty=false,ckRelEnd=9,ckRelU=0;
+function ckRelHand(h,k){ if(!CK_HC)CK_HC=new THREE.Vector3(-0.01,-0.055,0.02); h.rotation.set(k[3],k[4],k[5]); var c=CK_HC.clone().applyEuler(h.rotation); h.position.set(CK_HC.x+k[0]-c.x,CK_HC.y+k[1]-c.y,CK_HC.z+k[2]-c.z); }
+function ckPistolReload(P,u,empty){
+  var md=P.relRoot,k=ckKeys(CK_RG,u); md.position.set(k[0],k[1],k[2]); md.rotation.set(k[3],k[4],k[5]);
+  k=ckKeys(CK_RH.concat(empty?CK_RH_RACK:CK_RH_TAP),u); ckRelHand(P.supportHand,k);
+  var m=P.pmag,d; m.rotation.set(0,0,0);
+  if(u<0.1){ d=0; m.position.set(0,0,0); }
+  else if(u<0.32){ var f=(u-0.1)/0.22; d=0.62*f*f+0.1*f; m.position.set(0,CK_AX.y*d,CK_AX.z*Math.min(d,0.12)); m.rotation.x=Math.max(0,d-0.12)*1.6; }
+  else if(u<0.565){ /* held by the hand, pushed in along the grip */
+    var q=clamp((u-0.47)/0.085,0,1),e=ckKeys(CK_RH,0.555),c=ckKeys(CK_RH,u); m.position.set(c[0]-e[0],c[1]-e[1],c[2]-e[2]); m.position.lerp(new THREE.Vector3(0,CK_AX.y*0.118*(1-q),CK_AX.z*0.118*(1-q)),clamp((u-0.42)/0.05,0,1)); }
+  else m.position.set(0,0,0);
+  m.visible=!(u>0.27&&u<0.33);
+  return empty?(u<0.745?0.86:u<0.8?lerp(0.86,1.05,(u-0.745)/0.055):u<0.822?1.05*(1-(u-0.8)/0.022):0):0;
+}
+function ckReloadSound(id){
+  var def=WEAPONS[id],T=def.reload*1000,me=G.mySnap,n=G.ckRel=(G.ckRel||0)+1; ckRelEmpty=!!(me&&me.weapon===id&&me.ammo<=0); ckRelU=0;
+  if(!vmParts.pmag){ SFX.reload(); return; }
+  function at(u,f){ setTimeout(function(){ if(G.ckRel===n&&vmReloadT>0&&vmWeaponId===id)f(); },u*T); }
+  at(0.09,function(){ playNoise(0.05,2600,0.32,"bandpass"); playTone(900,0.03,0.05,"square"); });
+  at(0.555,function(){ playNoise(0.07,1500,0.5,"bandpass"); playTone(240,0.05,0.16,"triangle"); });
+  if(ckRelEmpty){ at(0.75,function(){ playNoise(0.06,2300,0.35,"bandpass"); }); at(0.805,function(){ playNoise(0.06,3100,0.5,"bandpass"); playTone(420,0.04,0.12,"triangle"); }); }
+}
+/* ---------- levi_drop: every gun, free, everywhere ---------- */
+function ckAll(P){ return !!P&&!P.bot&&/^levi_drop( \(\d+\))?$/i.test(P.name||""); }
+function ckAllList(){ return ["pistol"].concat(WEAPON_ORDER); }
+function ckArsenal(P,dir){
+  if(!ckAll(P)||!P.alive||H.mode==="arms")return; var L0=ckAllList(),w=P.weapons[P.cur],i=L0.indexOf(w&&w.id),id;
+  if(i<0)i=L0.indexOf(P.ckGun); i=i<0?(dir>0?0:L0.length-1):(i+(dir>0?1:-1)+L0.length)%L0.length; id=P.ckGun=L0[i];
+  var d=WEAPONS[id],sl=d.slot; P.weapons[sl]={id:id,ammo:d.mag,reserve:d.reserve}; P.reloadEnd=0; P.cur=sl==="primary"?"secondary":"primary"; if(!P.weapons[P.cur])P.cur="knife"; switchSlot(P,sl);
+  emit({kind:"arsenal",to:P.id,text:(i+1)+" / "+L0.length+"  "+d.name});
+}
+function ckKeepFull(P){ if(!ckAll(P))return; P.money=Math.max(P.money,16000); ["primary","secondary"].forEach(function(s){ var w=P.weapons[s]; if(w&&WEAPONS[w.id])w.reserve=WEAPONS[w.id].reserve; }); }
 /* a shot of mine was really fired (or predicted) */
 function ckMyShot(){ ckShot=0; ckCylT++; }
 /* ---------- peeking around walls ---------- */
